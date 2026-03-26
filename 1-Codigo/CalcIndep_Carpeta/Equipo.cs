@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using VMS.TPS.Common.Model.API;
 
 namespace CalcIndep_Carpeta
 {
@@ -28,11 +29,13 @@ namespace CalcIndep_Carpeta
         public string HojaRefToIso {get;set;}
         public bool DeltaCouch { get; set; }
         public bool Imagenes {get;set;}
+        public string Detector { get; set; }
+        public double DoseRate { get; set; }
 
 
 
 
-    public override string ToString()
+        public override string ToString()
         {
             return Nombre + "," + SN +"," + DicomID + "," + Centro + "," + PrefijoSitra + "," + PathPacientes + "," + PathDRRs + "," + EsNormaIEC.ToString() + "," + EsDicomRT.ToString() + "," + PathDICOM + "," + String.Join("-", this.Energias) + 
                 "," + Camilla + "," + HojaRefToIso + "," + DeltaCouch.ToString() + "," + Imagenes.ToString();
@@ -57,10 +60,12 @@ namespace CalcIndep_Carpeta
             {
                 Energias.Add(s);
             }
-            Camilla = aux[10];
-            HojaRefToIso = aux[11];
-            DeltaCouch = aux[12].ToLower() == "true";
-            Imagenes = aux[13].ToLower() == "true";
+            Camilla = aux[11];
+            HojaRefToIso = aux[12];
+            DeltaCouch = aux[13].ToLower() == "true";
+            Imagenes = aux[14].ToLower() == "true";
+            Detector = aux[15];
+            DoseRate = Convert.ToDouble(aux[16]);
         }
 
         public static List<Equipo> LeerArchivo()
@@ -91,7 +96,19 @@ namespace CalcIndep_Carpeta
             return equipos.First(s => s.DicomID == DicomRT);
         }
 
-
+        public static Equipo seleccionarEquipo(PlanSetup plan)
+        {
+            return seleccionarEquipo(plan.Beams.First().TreatmentUnit.Id);
+        }
+        
+        public string PathDICOMInicios()
+        {
+            return Path.Combine(this.PathDICOM, "1 - Inicios");
+        }
+        public string PathDICOMParaAsignar()
+        {
+            return Path.Combine(this.PathDICOM, "5 - Para Asignar");
+        }
     }
 
     /*public class Haz

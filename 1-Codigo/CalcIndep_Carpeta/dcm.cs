@@ -63,9 +63,10 @@ namespace CalcIndep_Carpeta
 
         }
 
-        public static List<string> listaDCM(Patient paciente)
+        public static List<string> listaDCM(Patient paciente, PlanSetup plan)
         {
-            return Directory.GetFiles(Properties.Settings.Default.PathDCMAsignarEq2, "*.dcm").Where(f => f.Contains(paciente.Id)).ToList();
+            Equipo equipo = Equipo.seleccionarEquipo(plan);
+            return Directory.GetFiles(equipo.PathDICOMParaAsignar(), "*.dcm").Where(f => f.Contains(paciente.Id)).ToList();
         }
 
         public void crearOtro(string archivo)
@@ -118,9 +119,10 @@ namespace CalcIndep_Carpeta
                         int beamInt = (int)((EvilDICOM.Core.DICOMObject)beam).FindFirst("300A00C0").DData;
                         if (refBeamInt == beamInt)
                         {
-                            if ((string)((EvilDICOM.Core.DICOMObject)beam).FindFirst("300A00CE").DData != "SETUP")
+                            var tagUM = ((EvilDICOM.Core.DICOMObject)refBeam).FindFirst("300A0086");
+                            if ((string)((EvilDICOM.Core.DICOMObject)beam).FindFirst("300A00CE").DData != "SETUP" && tagUM!=null)
                             {
-                                CampoDCM.UM = Convert.ToInt32(Math.Round((double)((EvilDICOM.Core.DICOMObject)refBeam).FindFirst("300A0086").DData));
+                                CampoDCM.UM = Convert.ToInt32(Math.Round((double)(tagUM.DData)));
                             }
                             else
                             {
@@ -129,11 +131,11 @@ namespace CalcIndep_Carpeta
                             break;
                         }
                     }
-                    if (CampoDCM.UM!= -1000)
+                    if (CampoDCM.UM != -1000)
                     {
                         camposDCM.Add(CampoDCM);
                     }
-                    
+
                 }
             }
             catch (Exception)
@@ -143,7 +145,7 @@ namespace CalcIndep_Carpeta
         }
         public static string obtenerDCM(Patient paciente, PlanSetup plan)
         {
-            foreach (string dcmPath in listaDCM(paciente))
+            foreach (string dcmPath in listaDCM(paciente, plan))
             {
                 Dcm dcm = new Dcm();
                 dcm.crear(dcmPath);
@@ -153,11 +155,51 @@ namespace CalcIndep_Carpeta
                 }
             }
             return "No se encontró coincidencia";
+        }
+
+        public static List<Tuple<string, string>> obtenerDCMEquipo(Patient paciente, PlanSetup plan)
+        {
+            Equipo equipo = Equipo.seleccionarEquipo(plan);
+            List<string> ListaDCMPaciente = listaDCMPacienteEquipo(paciente, equipo);
+            string _dcmRP = obtenerDCMRPEquipo(paciente, plan, ListaDCMPaciente);
+            List<Tuple<string, string>> listaDCMs = new List<Tuple<string, string>>();
+            Dcm dcmRP = new Dcm();
+            Dcm dcmOtro = new Dcm();
+            if (_dcmRP != "No se encontró coincidencia")
+            {
+                dcmRP.crear(_dcmRP);
+                listaDCMs.Add(new Tuple<string, string>(_dcmRP, dcmRP.UID));
+                foreach (string dcmPath in ListaDCMPaciente.Where(f => Path.GetFileName(f).StartsWith("RI")))
+                {
+                    dcmOtro.crearOtro(dcmPath);
+                    if (dcmRP.UID == dcmOtro.PlanUID)
+                    {
+                        listaDCMs.Add(new Tuple<string, string>(dcmPath, dcmOtro.UID));
+                    }
+                }
+                foreach (string dcmPath in ListaDCMPaciente.Where(f => Path.GetFileName(f).StartsWith("RS")))
+                {
+                    dcmOtro.crearOtro(dcmPath);
+                    if (dcmRP.FORUID == dcmOtro.FORUID)
+                    {
+                        listaDCMs.Add(new Tuple<string, string>(dcmPath, dcmOtro.UID));
+                    }
+                }
+                foreach (string dcmPath in ListaDCMPaciente.Where(f => Path.GetFileName(f).StartsWith("CT")))
+                {
+                    dcmOtro.crearOtro(dcmPath);
+                    if (dcmRP.FORUID == dcmOtro.FORUID)
+                    {
+                        listaDCMs.Add(new Tuple<string, string>(dcmPath, dcmOtro.UID));
+                    }
+                }
+            }
+            return listaDCMs;
         }
 
         public static string obtenerDCMRPEq3(Patient paciente, PlanSetup plan, List<string> listaDCMPacienteEq3)
         {
-            foreach (string dcmPath in listaDCMPacienteEq3.Where(f=>Path.GetFileName(f).StartsWith("RP")))
+            foreach (string dcmPath in listaDCMPacienteEq3.Where(f => Path.GetFileName(f).StartsWith("RP")))
             {
                 Dcm dcm = new Dcm();
                 dcm.crear(dcmPath);
@@ -169,15 +211,29 @@ namespace CalcIndep_Carpeta
             return "No se encontró coincidencia";
         }
 
-        
-        public static List<Tuple<string,string>> obtenerDCMEq3(Patient paciente, PlanSetup plan)
+        public static string obtenerDCMRPEquipo(Patient paciente, PlanSetup plan, List<string> listaDCMPaciente)
+        {
+            foreach (string dcmPath in listaDCMPaciente.Where(f => Path.GetFileName(f).StartsWith("RP")))
+            {
+                Dcm dcm = new Dcm();
+                dcm.crear(dcmPath);
+                if (dcm.coincide(paciente, plan))
+                {
+                    return dcmPath;
+                }
+            }
+            return "No se encontró coincidencia";
+        }
+
+
+        public static List<Tuple<string, string>> obtenerDCMEq3(Patient paciente, PlanSetup plan)
         {
             List<string> ListaDCMPacienteEq3 = listaDCMPacienteEq3(paciente);
             string _dcmRP = obtenerDCMRPEq3(paciente, plan, ListaDCMPacienteEq3);
             List<Tuple<string, string>> listaDCMs = new List<Tuple<string, string>>();
             Dcm dcmRP = new Dcm();
             Dcm dcmOtro = new Dcm();
-            if (_dcmRP!= "No se encontró coincidencia")
+            if (_dcmRP != "No se encontró coincidencia")
             {
                 dcmRP.crear(_dcmRP);
                 listaDCMs.Add(new Tuple<string, string>(_dcmRP, dcmRP.UID));
@@ -214,7 +270,7 @@ namespace CalcIndep_Carpeta
             //string path = obtenerDCMRPEq3(paciente, plan,listaDCMPacienteEq3(paciente));
             List<Tuple<string, string>> listaDCM = obtenerDCMEq3(paciente, plan);
             string mensaje = "";
-            if (listaDCM!=null && listaDCM.Count>0)
+            if (listaDCM != null && listaDCM.Count > 0)
             {
                 string reingresoCurso = plan.Course.Id[1].ToString();
                 string reingresoID = paciente.Id.Last().ToString();
@@ -252,7 +308,7 @@ namespace CalcIndep_Carpeta
                         string pathPlan = pathPaciente + @"\" + plan.Id;
                         IO.crearCarpeta(pathPlan);
                         IO.crearCarpeta(pathPlan + @"\BACKUP");
-                        foreach (Tuple<string,string> archivo in listaDCM)
+                        foreach (Tuple<string, string> archivo in listaDCM)
                         {
                             string nombreArchivo = Path.GetFileName(archivo.Item1);
                             if (nombreArchivo.StartsWith("RP"))
@@ -264,7 +320,7 @@ namespace CalcIndep_Carpeta
                                 File.SetAttributes(archivo.Item1, FileAttributes.Hidden);
                                 IO.moverArchivo(archivo.Item1, pathPaciente + @"\" + archivo.Item2 + ".dcm");
                             }
-                            
+
                         }
                         mensaje += "Se movieron " + listaDCM.Where(t => Path.GetFileName(t.Item1).StartsWith("RP")).Count() + " planes" + listaDCM.Where(t => Path.GetFileName(t.Item1).StartsWith("RS")).Count() + " estructuras \n" +
                                 listaDCM.Where(t => Path.GetFileName(t.Item1).StartsWith("RI")).Count() + " DRRs y " + listaDCM.Where(t => Path.GetFileName(t.Item1).StartsWith("CT")).Count() + " cortes tomográficos";
@@ -293,7 +349,7 @@ namespace CalcIndep_Carpeta
                                 File.SetAttributes(archivo.Item1, FileAttributes.Hidden);
                                 IO.moverArchivo(archivo.Item1, pathPaciente + @"\" + archivo.Item2 + ".dcm");
                             }
-                            
+
 
                         }
                         mensaje += " y se movieron " + listaDCM.Count + " archivos";
@@ -312,11 +368,115 @@ namespace CalcIndep_Carpeta
             }
         }
 
+        public static string moverDCMEquipo(Patient paciente, PlanSetup plan, bool esPlanSuma, bool vieneDeEq1oEq4 = false, string equipoOrigen = null, string equipoDestino = null)
+        {
+            //string path = obtenerDCMRPEq3(paciente, plan,listaDCMPacienteEq3(paciente));
+            List<Tuple<string, string>> listaDCM = obtenerDCMEquipo(paciente, plan);
+            string mensaje = "";
+            if (listaDCM == null || listaDCM.Count == 0)
+            {
+                return mensaje;
+            }
+            if (listaDCM != null && listaDCM.Count > 0)
+            {
+                string reingresoCurso = plan.Course.Id[1].ToString();
+                string reingresoID = paciente.Id.Last().ToString();
+                string IdCorregida = paciente.Id;
+                if (reingresoCurso != reingresoID)
+                {
+                    MessageBox.Show("El dígito de reingreso en el curso es " + reingresoCurso + " y difiere del hallado en la HC del paciente en Eclipse. Se toma el del curso para el nombre de la carpeta en DicomRT");
+                    IdCorregida = paciente.Id.Remove(paciente.Id.Length - 1, 1) + reingresoCurso;
+                }
+                string pathPaciente = "";
+                string NombreMasID = paciente.LastName.ToUpper() + ", " + paciente.FirstName + " " + IdCorregida;
+                Equipo equipo = Equipo.seleccionarEquipo(plan);
+                if (equipo.EsDicomRT)
+                {
+                    pathPaciente = Path.Combine(equipo.PathDICOMInicios(), NombreMasID);// + " (" + equipoOrigen + ")");
+                }
+                
+                else if (vieneDeEq1oEq4)
+                {
+                    pathPaciente = Path.Combine(equipo.PathDICOMInicios(), NombreMasID + " (" + equipoOrigen + ")");
+                }
+                IO.crearCarpeta(pathPaciente);
+                if (esPlanSuma)
+                {
+                    try
+                    {
+                        string pathPlan = pathPaciente + @"\" + plan.Id;
+                        string pathBackup = pathPlan + @"\BACKUP";
+                        string pathDRRs = pathPlan + @"\DRRs";
+                        IO.crearCarpeta(pathPlan);
+                        IO.crearCarpeta(pathBackup);
+                        IO.crearCarpeta(pathDRRs);
+                        foreach (Tuple<string, string> archivo in listaDCM)
+                        {
+                            string nombreArchivo = Path.GetFileName(archivo.Item1);
+                            if (nombreArchivo.StartsWith("RP"))
+                            {
+                                IO.moverArchivo(archivo.Item1, pathPlan + @"\" + plan.Id + ".dcm");
+                            }
+                            else
+                            {
+                                //File.SetAttributes(archivo.Item1, FileAttributes.Hidden);
+                                IO.moverArchivo(archivo.Item1, pathDRRs + @"\" + archivo.Item2 + ".dcm");
+                            }
+
+                        }
+                        mensaje += "Se movieron " + listaDCM.Where(t => Path.GetFileName(t.Item1).StartsWith("RP")).Count() + " planes" + listaDCM.Where(t => Path.GetFileName(t.Item1).StartsWith("RS")).Count() + " estructuras \n" +
+                                listaDCM.Where(t => Path.GetFileName(t.Item1).StartsWith("RI")).Count() + " DRRs y " + listaDCM.Where(t => Path.GetFileName(t.Item1).StartsWith("CT")).Count() + " cortes tomográficos";
+                    }
+                    catch (Exception e)
+                    {
+                        MessageBox.Show("No se puede acceder a la carpeta\n" + e.ToString());
+                    }
+                }
+                else
+                {
+                    try
+                    {
+                        string pathBackup = pathPaciente + @"\BACKUP";
+                        string pathDRRs = pathPaciente + @"\DRRs";
+                        IO.crearCarpeta(pathBackup);
+                        IO.crearCarpeta(pathDRRs);
+                        foreach (Tuple<string, string> archivo in listaDCM)
+                        {
+                            string nombreArchivo = Path.GetFileName(archivo.Item1);
+                            if (nombreArchivo.StartsWith("RP"))
+                            {
+                                IO.moverArchivo(archivo.Item1, pathPaciente + @"\" + plan.Id + ".dcm");
+                            }
+                            else
+                            {
+                                //File.SetAttributes(archivo.Item1, FileAttributes.Hidden);
+                                IO.moverArchivo(archivo.Item1, pathDRRs + @"\" + archivo.Item2 + ".dcm");
+                            }
+
+
+                        }
+                        mensaje += " y se movieron " + listaDCM.Count + " archivos";
+
+                    }
+                    catch (Exception e)
+                    {
+                        MessageBox.Show("No se puede acceder a la carpeta\n" + e.ToString());
+                    }
+                }
+                return mensaje;
+            }
+            else
+            {
+                return mensaje;
+            }
+        }
+
+
         public static List<Tuple<string, string>> ObtenerDCMQuilmes(Patient paciente, PlanSetup plan)
         {
             string equipo_id = plan.Beams.First().TreatmentUnit.Id;
-            List<string> ListaDCMPacienteEq3 = ListaDCMPacienteQuilmes(paciente);            
-            
+            List<string> ListaDCMPacienteEq3 = ListaDCMPacienteQuilmes(paciente);
+
             string _dcmRP = obtenerDCMRPEq3(paciente, plan, ListaDCMPacienteEq3);
             List<Tuple<string, string>> listaDCMs = new List<Tuple<string, string>>();
             Dcm dcmRP = new Dcm();
@@ -461,25 +621,29 @@ namespace CalcIndep_Carpeta
                     MessageBox.Show("El dígito de reingreso en el curso es " + reingresoCurso + " y difiere del hallado en la HC del paciente en Eclipse. Se toma el del curso para el nombre de la carpeta en DicomRT");
                     IdCorregida = paciente.Id.Remove(paciente.Id.Length - 1, 1) + reingresoCurso;
                 }
+                string NombreMasID = paciente.LastName.ToUpper() + ", " + paciente.FirstName + " " + IdCorregida;
                 string pathPaciente = "";
-                /*if (plan.Beams.First().TreatmentUnit.Id == "2100CMLC")
+                Equipo equipo = Equipo.seleccionarEquipo(plan);
+                if (equipo.EsDicomRT)
                 {
-                    pathPaciente = Properties.Settings.Default.PathDCMEquipo + @"\" + paciente.LastName.ToUpper() + ", " + paciente.FirstName + " " + IdCorregida;
-                }*/
-                if (plan.Beams.First().TreatmentUnit.Id == "Equipo 2 6EX")
+                    pathPaciente = Path.Combine(equipo.PathDICOMInicios(), NombreMasID);
+                }
+
+                /*if (plan.Beams.First().TreatmentUnit.Id == "Equipo 2 6EX")
                 {
                     pathPaciente = Properties.Settings.Default.PathDCMEquipo2 + @"\" + paciente.LastName.ToUpper() + ", " + paciente.FirstName + " " + IdCorregida;
-                }
+                }*/
                 else if (vieneDeEq1oEq4)
                 {
+                    pathPaciente = Path.Combine(equipo.PathDICOMInicios(), NombreMasID + " (" + equipoOrigen + ")");
                     /*if (equipoDestino == "2100CMLC")
                     {
                         pathPaciente = Properties.Settings.Default.PathDCMEquipo + @"\" + paciente.LastName.ToUpper() + ", " + paciente.FirstName + " " + IdCorregida + " (" + equipoOrigen + ")";
-                    }*/
+                    }
                     if (equipoDestino == "Equipo 2 6EX")
                     {
                         pathPaciente = Properties.Settings.Default.PathDCMEquipo2 + @"\" + paciente.LastName.ToUpper() + ", " + paciente.FirstName + " " + IdCorregida + " (" + equipoOrigen + ")";
-                    }
+                    }*/
                 }
                 IO.crearCarpeta(pathPaciente);
                 if (esPlanSuma)
@@ -495,8 +659,6 @@ namespace CalcIndep_Carpeta
                     {
                         MessageBox.Show("No se puede acceder a la carpeta\n" + e.ToString());
                     }
-
-
                 }
                 else
                 {
@@ -521,12 +683,25 @@ namespace CalcIndep_Carpeta
             }
         }
 
+        public static List<string> listaDCMPacienteEquipo(Patient paciente, Equipo equipo)
+        {
+            List<string> lista = Directory.GetFiles(equipo.PathDICOMParaAsignar()).Where(f => f.Contains(paciente.Id)).ToList();
+            string contenido = lista.Where(t => Path.GetFileName(t).StartsWith("RP")).Count() + " planes " + lista.Where(t => Path.GetFileName(t).StartsWith("RS")).Count() + " estructuras \n" +
+                                lista.Where(t => Path.GetFileName(t).StartsWith("RI")).Count() + " DRRs y " + lista.Where(t => Path.GetFileName(t).StartsWith("CT")).Count() + " cortes tomográficos";
+            /*if (MessageBox.Show("Se encontraron " + contenido + "\n¿Desea exportarlos?", "Exportar", MessageBoxButtons.YesNo) == DialogResult.Yes)
+            {
+                return lista;
+            }
+            return new List<string>();*/
+            return lista;
+        }
+
         public static List<string> listaDCMPacienteEq3(Patient paciente)
         {
             List<string> lista = Directory.GetFiles(Properties.Settings.Default.PathDCMAsignarEq3).Where(f => f.Contains(paciente.Id)).ToList();
             string contenido = lista.Where(t => Path.GetFileName(t).StartsWith("RP")).Count() + " planes " + lista.Where(t => Path.GetFileName(t).StartsWith("RS")).Count() + " estructuras \n" +
                                 lista.Where(t => Path.GetFileName(t).StartsWith("RI")).Count() + " DRRs y " + lista.Where(t => Path.GetFileName(t).StartsWith("CT")).Count() + " cortes tomográficos";
-            if (MessageBox.Show("Se encontraron " + contenido  + "\n¿Desea exportarlos?","Exportar",MessageBoxButtons.YesNo)==DialogResult.Yes)
+            if (MessageBox.Show("Se encontraron " + contenido + "\n¿Desea exportarlos?", "Exportar", MessageBoxButtons.YesNo) == DialogResult.Yes)
             {
                 return lista;
             }
@@ -543,7 +718,7 @@ namespace CalcIndep_Carpeta
             }
             return new List<string>();
         }
-        
+
     }
 
     public struct campoDCM

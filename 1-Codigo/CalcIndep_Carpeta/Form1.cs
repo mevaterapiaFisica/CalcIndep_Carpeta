@@ -396,7 +396,7 @@ namespace CalcIndep_Carpeta
             
             if (plan is PlanSetup)
             {
-                Equipo equipo = Equipo.seleccionarEquipo(((PlanSetup)plan).Beams.First().TreatmentUnit.Id);
+                Equipo equipo = Equipo.seleccionarEquipo(((PlanSetup)plan));
                 if (equipo == null)
                 {
                     MessageBox.Show("No se pueden enviar imágenes a ese equipo");
@@ -423,7 +423,7 @@ namespace CalcIndep_Carpeta
             {
                 foreach (PlanSetup planSetup in ((PlanSum)plan).PlanSetups)
                 {
-                    Equipo equipo = Equipo.seleccionarEquipo(((PlanSetup)plan).Beams.First().TreatmentUnit.Id);
+                    Equipo equipo = Equipo.seleccionarEquipo(((PlanSetup)plan));
                     if (equipo == null)
                     {
                         MessageBox.Show("No se pueden enviar imágenes a ese equipo");

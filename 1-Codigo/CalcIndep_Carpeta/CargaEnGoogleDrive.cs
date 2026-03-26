@@ -23,20 +23,20 @@ namespace CalcIndep_Carpeta
         static string ApplicationName = "UploadPatMove";
 
 
-        public static void SubirADriveOGuardarLocal(List<object> textoAInsertar, string Equipo)
+        public static void SubirADriveOGuardarLocal(List<object> textoAInsertar, Equipo Equipo)
         {
             if(EsEntornoCitrix())
             {
-                GuardarEnArchivoLocal(textoAInsertar, Equipo);
+                GuardarEnArchivoLocal(textoAInsertar, Equipo.HojaRefToIso);
             }
             else if (TieneAccesoAGoogle())
             {
                 //MessageBox.Show("Tiene acceso a google");
-                SubirADrive(textoAInsertar, Equipo);
+                SubirADrive(textoAInsertar, Equipo.HojaRefToIso);
             }
             else
             {
-                GuardarEnArchivoLocal(textoAInsertar, Equipo);
+                GuardarEnArchivoLocal(textoAInsertar, Equipo.HojaRefToIso);
                 //MessageBox.Show("No tiene acceso a google");
             }
         }
@@ -51,11 +51,11 @@ namespace CalcIndep_Carpeta
             }
 
             // 2. Verificar si existe la variable CLIENTNAME (solo existe en sesiones remotas)
-            string clientName = Environment.GetEnvironmentVariable("CLIENTNAME");
+            /*string clientName = Environment.GetEnvironmentVariable("CLIENTNAME");
             if (!string.IsNullOrEmpty(clientName))
             {
                 return true;
-            }
+            }*/
 
             return false;
         }
@@ -153,11 +153,7 @@ namespace CalcIndep_Carpeta
 
             // Define el ID de la hoja de cálculo según el Equipo
             string spreadsheetId = "";
-            if (Equipo == "Medrano" || Equipo == "Equipo 2")
-            {
-                spreadsheetId = "1HvxYpnQAe3eklrKRYf79mRkSb5R7ThePgOR7kglN-bE";
-            }
-            else if (Equipo.Contains("Q_"))
+            if (Equipo.Contains("Q_"))
             {
                 if (Equipo == "Q_Equipo1")
                 {
@@ -168,6 +164,10 @@ namespace CalcIndep_Carpeta
                     Equipo = "Equipo 2";
                 }
                 spreadsheetId = "1Z6dTImEfdJjvmungbXOPxYyRJZL0huVGaEfeoelVVoY";
+            }
+            else
+            {
+                spreadsheetId = "1HvxYpnQAe3eklrKRYf79mRkSb5R7ThePgOR7kglN-bE";
             }
 
             // Resto del código para enviar los datos a Google Sheets

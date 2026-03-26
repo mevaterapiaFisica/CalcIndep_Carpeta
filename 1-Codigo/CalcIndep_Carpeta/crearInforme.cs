@@ -740,7 +740,7 @@ namespace CalcIndep_Carpeta
             Estilos.formatearSeccion(seccion);
             var parrafoLogo = seccion.AddParagraph();
             parrafoLogo.Format.Alignment = ParagraphAlignment.Right;
-            Equipo equipo = Equipo.seleccionarEquipo(plan.Beams.First().TreatmentUnit.Id);
+            Equipo equipo = Equipo.seleccionarEquipo(plan);
             MigraDoc.DocumentObjectModel.Shapes.Image Logo;
             if (equipo.Centro != "Castelar")
             {
@@ -803,7 +803,7 @@ namespace CalcIndep_Carpeta
             Estilos.formatearSeccion(seccion);
             var parrafoLogo = seccion.AddParagraph();
             parrafoLogo.Format.Alignment = ParagraphAlignment.Right;
-            Equipo equipo = Equipo.seleccionarEquipo(plan.Beams.First().TreatmentUnit.Id);
+            Equipo equipo = Equipo.seleccionarEquipo(plan);
             MigraDoc.DocumentObjectModel.Shapes.Image Logo;
             if (equipo.Centro != "Castelar")
             {

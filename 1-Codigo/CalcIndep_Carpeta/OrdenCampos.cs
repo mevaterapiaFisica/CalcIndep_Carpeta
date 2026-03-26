@@ -98,29 +98,25 @@ namespace CalcIndep_Carpeta
                 string texto = "Se creó el archivo .PPF correctamente";
                 crearPPF.escribirPPFcompleto(paciente, plan, extraerLista());
                 //if (plan.Beams.First().TreatmentUnit.Id== "6EX Viamonte" && Dcm.moverDCM(paciente,plan))
-                if (plan.Beams.First().TreatmentUnit.Id == "Equipo 2 6EX" && plan.ApprovalStatus == PlanSetupApprovalStatus.TreatmentApproved && Dcm.moverDCM(paciente, plan, esPlanSuma))
+                Equipo equipo = Equipo.seleccionarEquipo(plan);
+                if (equipo.EsDicomRT && equipo.Centro!="Quilmes" && plan.ApprovalStatus == PlanSetupApprovalStatus.TreatmentApproved)
                 {
-                    texto += " y se movió el archivo dcm";
-                }
-                else if (plan.Beams.First().TreatmentUnit.Id == "Equipo3" && plan.ApprovalStatus == PlanSetupApprovalStatus.TreatmentApproved)
-                {
-                    string aux = Dcm.moverDCMEq3(paciente, plan, esPlanSuma);
-                    if (aux!="")
+                    string aux = Dcm.moverDCMEquipo(paciente, plan, esPlanSuma);
+                    if (aux != "")
                     {
                         texto += aux;
                     }
-                    
                 }
-                else if ((plan.Beams.First().TreatmentUnit.Id == "D-2300CD" || plan.Beams.First().TreatmentUnit.Id == "Equipo1"))
+                /*else if ((plan.Beams.First().TreatmentUnit.Id == "D-2300CD" || plan.Beams.First().TreatmentUnit.Id == "Equipo1"))
                 {
                     string equipoOrigen = "Equipo 1";
                     if (plan.Beams.First().TreatmentUnit.Id == "D-2300CD")
                     {
                         equipoOrigen = "Equipo 4";
                     }
-                    if (Dcm.obtenerDCM(paciente,plan)!= "No se encontró coincidencia")
+                    if (Dcm.obtenerDCM(paciente, plan) != "No se encontró coincidencia")
                     {
-                        if ((plan.Beams.First().ControlPoints.Count() > 30 && plan.Beams.First().MLCPlanType == MLCPlanType.DoseDynamic) ||plan.Beams.First().MLCPlanType == MLCPlanType.VMAT)
+                        if ((plan.Beams.First().ControlPoints.Count() > 30 && plan.Beams.First().MLCPlanType == MLCPlanType.DoseDynamic) || plan.Beams.First().MLCPlanType == MLCPlanType.VMAT)
                         {
 
                         }
@@ -128,25 +124,14 @@ namespace CalcIndep_Carpeta
                         {
                             MoverAEquipo moverAEquipo = new MoverAEquipo(plan.Beams.Any(b => b.EnergyModeDisplayName == "10X"));
                             moverAEquipo.ShowDialog();
-                            if (moverAEquipo.equipoAEnviar=="Equipo3")
+                            string aux = Dcm.moverDCMEquipo(paciente, plan, esPlanSuma, true, equipoOrigen, moverAEquipo.equipoAEnviar);
+                            if (aux != "")
                             {
-                                string aux = Dcm.moverDCMEq3(paciente, plan, esPlanSuma, true, equipoOrigen, moverAEquipo.equipoAEnviar);
-                                if (aux != "")
-                                {
-                                    texto += aux;
-                                }
-                            }
-                            else
-                            {
-                                if (Dcm.moverDCM(paciente, plan, esPlanSuma, true, equipoOrigen, moverAEquipo.equipoAEnviar))
-                                {
-                                    texto += " y se movió el archivo dcm";
-                                }
+                                texto += aux;
                             }
                         }
-                        
                     }
-                }
+                }*/
                 else if (plan.Beams.First().TreatmentUnit.Id == "EQ2_iX_827" && plan.ApprovalStatus == PlanSetupApprovalStatus.TreatmentApproved)
                 {
                     string aux = Dcm.MoverDCMQuilmes(paciente, plan, esPlanSuma);

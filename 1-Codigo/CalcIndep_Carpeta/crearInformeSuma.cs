@@ -771,7 +771,7 @@ namespace CalcIndep_Carpeta
             {
                 plan_setup = ((PlanSum)plan).PlanSetups.First();
             }
-            Equipo equipo = Equipo.seleccionarEquipo(plan_setup.Beams.First().TreatmentUnit.Id);
+            Equipo equipo = Equipo.seleccionarEquipo(plan_setup);
             MigraDoc.DocumentObjectModel.Shapes.Image Logo;
             if (equipo.Centro != "Castelar")
             {
@@ -865,7 +865,7 @@ namespace CalcIndep_Carpeta
             {
                 plan_setup = ((PlanSum)plan).PlanSetups.First();
             }
-            Equipo equipo = Equipo.seleccionarEquipo(plan_setup.Beams.First().TreatmentUnit.Id);
+            Equipo equipo = Equipo.seleccionarEquipo(plan_setup);
             MigraDoc.DocumentObjectModel.Shapes.Image Logo;
             if (equipo.Centro != "Castelar")
             {

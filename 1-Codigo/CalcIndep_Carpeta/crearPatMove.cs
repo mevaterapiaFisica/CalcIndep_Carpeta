@@ -66,7 +66,7 @@ namespace CalcIndep_Carpeta
         public static void generarArchivoTxt(Patient paciente, VVector iso, string nombre, PatientOrientation patientOrientation)
         {
             string nombreArchivo = nombre + ".txt";
-            File.WriteAllLines(nombreArchivo, textoTXT(paciente, iso,patientOrientation));
+            File.WriteAllLines(nombreArchivo, textoTXT(paciente, iso, patientOrientation));
         }
 
         public static bool enviarCorrimientos(Patient paciente, VVector iso, int i, PlanSetup plan)
@@ -77,11 +77,11 @@ namespace CalcIndep_Carpeta
             string sentidoX = iso.x >= 0 ? "Left" : "Right";
             string sentidoY = iso.y >= 0 ? "Up" : "Down";
             string sentidoZ = iso.z >= 0 ? "Out" : "In";
-            string Equipo = "";
+            Equipo equipo = Equipo.seleccionarEquipo(plan);
             /*if (plan.Beams.First().TreatmentUnit.Id=="Equipo3")
             {
                 Equipo = "Equipo 3";
-            }*/
+            }
             if (plan.Beams.First().TreatmentUnit.Id == "Equipo 2 6EX")
             {
                 Equipo = "Equipo 2";
@@ -99,15 +99,9 @@ namespace CalcIndep_Carpeta
                 Equipo = "Q_Equipo2";
             }
             else
-            {
-                MessageBox.Show("El equipo no cuenta con RefToIso\nSe generara txt con corrimientos");
-                string nombreMasID = paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id;
-                string pathDirectorio = IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, crearInforme.Curso(paciente, plan).Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
-                generarArchivoTxt(paciente, iso, pathDirectorio + @"\" + nombreMasID + "_ISO" + (i + 1).ToString(), plan.TreatmentOrientation);
-                return false;
-            }
-            List<object> textoAEnviar = new List<object> { paciente.Id, paciente.LastName.ToUpper() + ", " + paciente.FirstName + "_" + plan.Id, "Iso " + (i + 1).ToString(), desplazX.ToString(), sentidoX, desplazY.ToString(), sentidoY, desplazZ.ToString(), sentidoZ, DateTime.Today.ToString("MM/dd/yyyy",CultureInfo.InvariantCulture),"Eclipse" };
-            CargaEnGoogleDrive.SubirADriveOGuardarLocal(textoAEnviar,Equipo);
+            {*/
+            List<object> textoAEnviar = new List<object> { paciente.Id, paciente.LastName.ToUpper() + ", " + paciente.FirstName + "_" + plan.Id, "Iso " + (i + 1).ToString(), desplazX.ToString(), sentidoX, desplazY.ToString(), sentidoY, desplazZ.ToString(), sentidoZ, DateTime.Today.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture), "Eclipse" };
+            CargaEnGoogleDrive.SubirADriveOGuardarLocal(textoAEnviar, equipo);
             return true;
         }
         public static void enviarTodosLosCorrimientos(Patient paciente, PlanSetup plan, List<VVector> isosListos = null, bool chequearIsos = false)
@@ -129,14 +123,21 @@ namespace CalcIndep_Carpeta
                     }
                     else
                     {
+                        Equipo equipo = Equipo.seleccionarEquipo(plan);
                         if (Math.Abs(iso.x) < 0.01 && Math.Abs(iso.y) < 0.01 && Math.Abs(iso.z) < 0.01)
                         {
                             MessageBox.Show("El iso número " + (i + 1).ToString() + " coincide con referencia,\nno es necesario cargar corrimientos");
                         }
+                        else if (equipo.HojaRefToIso == null || equipo.HojaRefToIso == "null")
+                        {
+                            MessageBox.Show("El equipo no cuenta con RefToIso\nSe generara txt con corrimientos");
+                            string nombreMasID = paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id;
+                            string pathDirectorio = IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, crearInforme.Curso(paciente, plan).Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
+                            generarArchivoTxt(paciente, iso, pathDirectorio + @"\" + nombreMasID + "_ISO" + (i + 1).ToString(), plan.TreatmentOrientation);
+                        }
                         else
                         {
-                            if (enviarCorrimientos(paciente, corregirPorPatientOrientation(iso,plan.TreatmentOrientation), i , plan))
-                            //if (enviarCorrimientos(paciente, iso, i, plan))
+                            if (enviarCorrimientos(paciente, corregirPorPatientOrientation(iso, plan.TreatmentOrientation), i, plan))
                             {
                                 i++;
                             }
@@ -144,7 +145,6 @@ namespace CalcIndep_Carpeta
                             {
                                 j++;
                             }
-
                         }
                     }
                 }
@@ -152,7 +152,7 @@ namespace CalcIndep_Carpeta
                 {
                     MessageBox.Show("Se cargaron " + i.ToString() + " corrimiento(s) para el plan " + plan.Id);
                 }
-                else if (j>0)
+                else if (j > 0)
                 {
                     MessageBox.Show("Se enviaron " + j.ToString() + " corrimiento(s) para el plan " + plan.Id);
                 }
@@ -187,7 +187,7 @@ namespace CalcIndep_Carpeta
         public static void generarTodosLosPatMove(Patient paciente, PlanSetup plan, List<VVector> isosListos = null, bool chequearIsos = false)
         {
             List<string> listaTxtsPaths = new List<string>();
-            IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, crearInforme.Curso(paciente, plan).Id,plan.Id, plan.Beams.First().TreatmentUnit.Id);
+            IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, crearInforme.Curso(paciente, plan).Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
             if (plan.Beams.First().TreatmentUnit.Id == "Equipo1" || plan.Beams.First().TreatmentUnit.Id == "D-2300CD")
             {
                 MessageBox.Show("No hace falta PatMove para este equipo");
@@ -195,7 +195,7 @@ namespace CalcIndep_Carpeta
             else
             {
                 string nombreMasID = paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id;
-                
+
                 string pathDirectorio = IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, crearInforme.Curso(paciente, plan).Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
 
                 List<VVector> isos = crearPPF.listaIsos(plan);
@@ -214,14 +214,14 @@ namespace CalcIndep_Carpeta
                         }
                         else
                         {
-                            generarArchivoPatMove(paciente, iso, @"\" + nombreMasID + "_" + plan.Id.Replace(':', '_') + "_ISO" + (i + 1).ToString(),plan.TreatmentOrientation);
+                            generarArchivoPatMove(paciente, iso, @"\" + nombreMasID + "_" + plan.Id.Replace(':', '_') + "_ISO" + (i + 1).ToString(), plan.TreatmentOrientation);
                             generarArchivoTxt(paciente, iso, pathDirectorio + @"\" + nombreMasID + "_ISO" + (i + 1).ToString(), plan.TreatmentOrientation);
                             listaTxtsPaths.Add(pathDirectorio + @"\" + nombreMasID + "_ISO" + (i + 1).ToString() + ".txt");
                             i++;
                         }
                     }
                 }
-                if (i>0 && MessageBox.Show("Se generaron " + i.ToString() + " archivos PatMove para el plan " + plan.Id + "\n¿Desea imprimirlos?", "Imprimir PatMove " + plan.Id, MessageBoxButtons.YesNo) == DialogResult.Yes)
+                if (i > 0 && MessageBox.Show("Se generaron " + i.ToString() + " archivos PatMove para el plan " + plan.Id + "\n¿Desea imprimirlos?", "Imprimir PatMove " + plan.Id, MessageBoxButtons.YesNo) == DialogResult.Yes)
                 {
                     PrintDialog printDialog1 = new PrintDialog();
                     if (printDialog1.ShowDialog() == DialogResult.OK)
@@ -239,7 +239,7 @@ namespace CalcIndep_Carpeta
 
                     }
                 }
-                else if (i==0)
+                else if (i == 0)
                 {
                     MessageBox.Show("El plan " + plan.Id + " no tiene archivos PatMove nuevos para generar");
                 }

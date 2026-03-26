@@ -11,102 +11,12 @@ namespace CalcIndep_Carpeta
 {
     public static class IO
     {
-        /// <summary>
-        /// Escribe un objeto como Json en un archivo
-        /// </summary>
-        /// <param name="file">la ruta del archivo</param>
-        /// <param name="theObj">el objeto para escribir</param>
-        /*public static void writeObjectAsJson(string file, object theObj)
-        {
-            var settings = new JsonSerializerSettings();
-            settings.TypeNameHandling = TypeNameHandling.Auto;
-            File.WriteAllText(file, JsonConvert.SerializeObject(theObj,settings));
-        }
-        /// <summary>
-        /// Agrega un objeto en la última posición de una lista en Json
-        /// 
-        /// </summary>
-        /// <typeparam name="T">El tipo de la lista => List<T></typeparam>
-        /// <param name="file">la ruta del archivo</param>
-        /// <param name="theObj">el objeto para agregar</param>
-        public static void appendObjectAsJson<T>(string file, object theObj)
-        {
-            BindingList<T> lista = readJsonList<T>(file);
-            lista.Add((T)theObj);
-            writeObjectAsJson(file, lista);
-        }
-        /// <summary>
-        /// Lee una lista desde un archiov Json
-        /// </summary>
-        /// <typeparam name="T">El tipo de la lista => List<T></typeparam>
-        /// <param name="file">la ruta del archivo</param>
-        /// <returns>Devuelve una lista del tipo indicado List<T></returns>
-        public static BindingList<T> readJsonList<T>(string file)
-        {
-            try
-            {
-                BindingList<T> lista = JsonConvert.DeserializeObject<BindingList<T>>(File.ReadAllText(file));
-                return lista;
-            }
-            catch (Exception)
-            {
-                //System.Windows.Forms.MessageBox.Show("No existe el archivo: " + file);
-                BindingList<T> lista = new BindingList<T>();
-                return lista;
-            }
-        }
 
-        public static T readJson<T>(string file)
-        {
-            try
-            {
-                var settings = new JsonSerializerSettings();
-                settings.TypeNameHandling = TypeNameHandling.Auto;
-                T t = JsonConvert.DeserializeObject<T>(File.ReadAllText(file),settings);
-                return t;
-            }
-            catch (Exception)
-            {
-                throw;
-            }
-        }
-        /// <summary>
-        /// Devuelve un string con un nombre único para un archivo
-        /// </summary>
-        /// <param name="path">La ruta a la carpeta</param>
-        /// <param name="baseName">El nombre deseado</param>
-        /// <param name="maxAttempts">el número máximo que se le concatenará al baseName</param>
-        /// <returns></returns>
-        /// */
         public static string crearCarpetaPaciente(string pacienteLastName, string pacienteFirstName, string pacienteId, string cursoId, string planId, string EquipoDicom)
         {
             string nombreMasID = pacienteLastName.ToUpper() + ", " + pacienteFirstName.ToUpper() + "-" + pacienteId;
             string pathDirectorio;
             Equipo equipo = Equipo.seleccionarEquipo(EquipoDicom);
-            /*if (equipo.Centro=="Quilmes") //Quilmes
-            {
-                pathDirectorio = "\\\\10.130.1.253\\FisicaQuilmes\\03_EnPlan" + @"\" + nombreMasID;
-            }
-            else if (true) //Castelar
-            {
-                pathDirectorio = "";
-            }
-            else if (true) //San Justo
-            {
-                pathDirectorio = "";
-            }
-            else if (true) //Cetro
-            {
-                pathDirectorio = "";
-            }
-            else if (true) //Medrano
-            {
-                pathDirectorio = "";
-            }
-            else //Central
-            {
-                pathDirectorio = Properties.Settings.Default.PathPacientes + @"\" + nombreMasID;
-            }*/
             pathDirectorio = equipo.PathPacientes + @"\" + nombreMasID;
 
             if (!Directory.Exists(pathDirectorio))
@@ -127,30 +37,7 @@ namespace CalcIndep_Carpeta
             string nombreMasID = pacienteLastName.ToUpper() + ", " + pacienteFirstName.ToUpper() + "-" + pacienteId;
             string pathDirectorio;
             Equipo equipo = Equipo.seleccionarEquipo(EquipoDicom);
-            /*if (Equipo == "Q_Equipo1" || Equipo == "Q_Equipo2")
-            {
-                pathDirectorio = "\\\\10.130.1.253\\FisicaQuilmes\\04_DRR" + @"\" + nombreMasID;
-            }
-            else if (false) //Castelar
-            {
-                pathDirectorio = "";
-            }
-            else if (false) //San Justo
-            {
-                pathDirectorio = "";
-            }
-            else if (false) //Cetro
-            {
-                pathDirectorio = "";
-            }
-            else if (false) //Medrano
-            {
-                pathDirectorio = "";
-            }
-            else //Central
-            {
-                pathDirectorio = Properties.Settings.Default.PathImagenesPacientes + @"\" + Equipo + @"\" + nombreMasID;
-            }*/
+
 
             pathDirectorio = equipo.PathDRRs + @"\" + nombreMasID;
 
