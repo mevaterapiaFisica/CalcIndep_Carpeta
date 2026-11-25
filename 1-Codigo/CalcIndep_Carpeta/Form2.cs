@@ -148,14 +148,6 @@ namespace CalcIndep_Carpeta
         private void button_Calc_Click(object sender, EventArgs e)
         {
 
-            GSTT_6X = new double[31] { 0.150691, 0.168051, 0.18722, 0.208376, 0.231707, 0.257422, 0.285748, 0.316933, 0.351245, 0.388978, 0.430453, 0.476017, 0.52605, 0.580964, 0.64121, 0.707274, 0.77969, 0.859035, 0.945937, 1.04108, 1.145206, 1.259122, 1.383704, 1.519904, 1.668756, 1.831381, 2.008999, 2.202931, 2.414611, 2.645597, 2.897577 };
-            Y_GSTT_6X = new double[31] { -200, -190, -180, -170, -160, -150, -140, -130, -120, -110, -100, -90, -80, -70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
-
-            GSTT_10X = new double[31] { 0.195441, 0.214977, 0.236228, 0.259328, 0.284425, 0.311673, 0.341242, 0.373311, 0.408074, 0.445738, 0.486525, 0.530673, 0.578438, 0.630093, 0.685931, 0.746266, 0.811433, 0.881793, 0.957731, 1.039658, 1.128016, 1.223276, 1.325944, 1.436558, 1.555697, 1.683978, 1.822059, 1.970646, 2.130494, 2.302406, 2.487244 };
-            Y_GSTT_10X = new double[31] { -200, -190, -180, -170, -160, -150, -140, -130, -120, -110, -100, -90, -80, -70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
-
-            GSTT_15X = new double[31] { 0.214459, 0.234679, 0.256546, 0.280180, 0.305708, 0.333267, 0.363002, 0.395067, 0.429627, 0.466858, 0.506948, 0.550096, 0.596515, 0.646431, 0.700085, 0.757734, 0.819652, 0.886128, 0.957472, 1.034013, 1.116102, 1.204111, 1.298434, 1.399495, 1.507739, 1.623642, 1.747710, 1.880480, 2.022523, 2.174444, 2.336887 };
-            Y_GSTT_15X = new double[31] { -200, -190, -180, -170, -160, -150, -140, -130, -120, -110, -100, -90, -80, -70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
 
 
             FieldReferencePoint FieldRefPoint = (FieldReferencePoint)listBox_RefPoints.SelectedItem;
@@ -163,269 +155,71 @@ namespace CalcIndep_Carpeta
             if ((FieldRefPoint.RefPointLocation.x.ToString()) != "NaN")
             {
 
-                // Coordenadas punto de calculo.
-                var RefPos = FieldRefPoint.RefPointLocation;
-                var Iso = CampoActual.IsocenterPosition;
-
-                double x_calc = RefPos[0] - Iso[0];
-                double y_calc = RefPos[1] - Iso[1];
-                double z_calc = RefPos[2] - Iso[2];
-
-                double ang_gtry = (Math.PI / 180) * CampoActual.ControlPoints[0].GantryAngle;
-                double ang_coll = (Math.PI / 180) * CampoActual.ControlPoints[0].CollimatorAngle;
-                double ang_cam = (Math.PI / 180) * CampoActual.ControlPoints[0].PatientSupportAngle;
-
-                //Corrijo por posicion del paciente en la TAC
-                double x_posTac = 1;
-                double y_posTac = 1;
-                double z_posTac = 1;
-
-                switch (PacTAC)
-                {
-                    case "HeadFirstSupine":
-                        x_posTac = 1;
-                        y_posTac = 1;
-                        z_posTac = 1;
-                        break;
-                    case "HeadFirstProne":
-                        x_posTac = -1;
-                        y_posTac = -1;
-                        z_posTac = 1;
-                        break;
-                    case "FeetFirstSupine":
-                        x_posTac = 1;
-                        y_posTac = -1;
-                        z_posTac = -1;
-                        break;
-                    case "FeetFirstProne":
-                        x_posTac = 1;
-                        y_posTac = -1;
-                        z_posTac = -1;
-                        break;
-                }
-                x_calc = x_calc * x_posTac;
-                y_calc = y_calc * y_posTac;
-                z_calc = z_calc * z_posTac;
-
-                double[,] Rot_cam = new double[3, 3] { { Math.Cos(ang_cam), 0, -Math.Sin(ang_cam) }, { 0, 1, 0 }, { Math.Sin(ang_cam), 0, Math.Cos(ang_cam) } };
-                double[,] Rot_Gtry = new double[3, 3] { { Math.Cos(ang_gtry), Math.Sin(ang_gtry), 0 }, { -Math.Sin(ang_gtry), Math.Cos(ang_gtry), 0 }, { 0, 0, 1 } };
-                double[,] Rot_coll = new double[3, 3] { { Math.Cos(ang_coll), 0, Math.Sin(ang_coll) }, { 0, 1, 0 }, { -Math.Sin(ang_coll), 0, Math.Cos(ang_coll) } };
-
-                var Aux1 = Cross(Rot_coll, Rot_Gtry);
-                var Aux2 = Cross(Aux1, Rot_cam);
-                var coords = new double[3] { x_calc, y_calc, z_calc };
-                var Ccoords = CrossV(Aux2, coords);
-                x_calc = Ccoords[0];
-                y_calc = Ccoords[1];
-                z_calc = Ccoords[2];
-
                 Haz haz = Haz.seleccionarHaz(CampoActual);
                 if (CampoActual.EnergyModeDisplayName.Contains("X"))
                 {
-                    double Dmax = haz.Dmax;
-                    float tr_MLC = (float)haz.tr_MLC;
-                    double TPR_20_10 = haz.TPR_20_10; // obtenido del Eclipse
-                    double Dose = haz.Dose; //tasa de dosis para 10x10 a prof del maximo a DFP=DFI
-
+                    if (haz == null)
+                    {
+                        MessageBox.Show("No hay datos del haz " + CampoActual.EnergyModeDisplayName + " del equipo " + CampoActual.TreatmentUnit.Id + " en Haces.csv");
+                        return;
+                    }
                     WED = FieldRefPoint.EffectiveDepth;
                     DFP = FieldRefPoint.SSD;
-                    //DFP = CampoActual.SSD;
                     Field_Dose = FieldRefPoint.FieldDose.Dose;
                     var CP = CampoActual.ControlPoints;
+                    var cunia = CampoActual.Wedges.FirstOrDefault();
 
+                    var entrada = new CIFotonesEntrada
+                    {
+                        Energia = CampoActual.EnergyModeDisplayName,
+                        Orientacion = PacTAC,
+                        Iso = new double[3] { CampoActual.IsocenterPosition.x, CampoActual.IsocenterPosition.y, CampoActual.IsocenterPosition.z },
+                        RefPos = new double[3] { FieldRefPoint.RefPointLocation.x, FieldRefPoint.RefPointLocation.y, FieldRefPoint.RefPointLocation.z },
+                        Gantry = CP[0].GantryAngle,
+                        Colimador = CP[0].CollimatorAngle,
+                        Camilla = CP[0].PatientSupportAngle,
+                        Dmax = haz.Dmax,
+                        TrMLC = haz.tr_MLC,
+                        Tpr2010 = haz.TPR_20_10, // obtenido del Eclipse
+                        Dose = haz.Dose, //tasa de dosis para 10x10 a prof del maximo a DFP=DFI
+                        Wed = WED,
+                        Dfp = DFP,
+                        DosisCampo = Field_Dose,
+                        JX1 = CP[0].JawPositions.X1,
+                        JX2 = CP[0].JawPositions.X2,
+                        JY1 = CP[0].JawPositions.Y1,
+                        JY2 = CP[0].JawPositions.Y2,
+                        PesoMeterset = CP.Select(c => c.MetersetWeight).ToArray(),
+                        Laminas = CP.Select(c => c.LeafPositions).ToList(),
+                        CuniaAngulo = cunia != null ? (double?)cunia.WedgeAngle : null,
+                        CuniaDireccion = cunia != null ? cunia.Direction : 0
+                    };
+
+                    double x_calc, z_calc;
+                    try
+                    {
+                        UM_indep = CalcularFotones(entrada, out x_calc, out z_calc);
+                        button_Next.Enabled = true;
+                    }
+                    catch (Exception)
+                    {
+                        MessageBox.Show("Ups! Algo no funcionó... ");
+                        return;
+                    }
+
+                    // Dibujo del campo (imagen del informe)
                     double X1 = -Math.Ceiling(CP[0].JawPositions.X1);
                     double X2 = Math.Ceiling(CP[0].JawPositions.X2);
                     double Y1 = -Math.Ceiling(CP[0].JawPositions.Y1);
                     double Y2 = Math.Ceiling(CP[0].JawPositions.Y2);
-                    float[,] field_tr = new float[(int)(Y1 + Y2), (int)(X1 + X2)];
-                    field_tr = Fill_Matrix(field_tr, 0);
-
-                    int CP_number = CP.Count;
-                    for (int idx = 0; idx < CP_number; idx++)
+                    foreach (var cp in CP)
                     {
-                        double cum_MeterSet = CP[idx].MetersetWeight;
-                        float[,] Leafs = CP[idx].LeafPositions;
-                        float[,] fl_MLC = new float[400, 400];
-                        fl_MLC = Fill_Matrix(fl_MLC, tr_MLC);
-
-                        dibujarMLC(bitmap, Leafs, X1, X2, Y1, Y2, Convert.ToInt32(x_calc), Convert.ToInt32(z_calc));
-
-                        int yFondo = bitmap.Height / 2; // siempre es 210  + Convert.ToInt32(21 * long1cm);
-                        int xMedio = bitmap.Width / 2; // siempre es 210;
-                        int margen = 30;
-
-
-
-                        pictureBox.Image = bitmap;
-
-                        double curr_MeterSet = 0;
-                        int y0 = 0;
-
-                        if (idx < CP_number && idx.IsEven())
-                        {
-                            curr_MeterSet = (CP[idx + 1].MetersetWeight - CP[idx].MetersetWeight) / 2;
-                        }
-                        else if (idx < CP_number && idx.IsOdd())
-                        {
-                            curr_MeterSet = (CP[idx].MetersetWeight - CP[idx - 1].MetersetWeight) / 2;
-                        }
-                        /*if (idx > 0 && idx < CP_number)
-                        {
-                            curr_MeterSet = cum_MeterSet - CP[idx - 1].MetersetWeight;
-                        }*/
-
-                        for (int l = 0; l < 60; l++)
-                        {
-                            //int Lx2 = 200 + (int)Leafs[0, 59 - l];
-                            //int Lx1 = 200 + (int)Leafs[1, 59 - l];
-
-                            int Lx2 = Math.Max(Math.Min(200 + (int)Leafs[0, 59 - l], 400), 0);
-                            int Lx1 = Math.Max(Math.Min(200 + (int)Leafs[1, 59 - l], 400), 0);
-
-                            int width = 5;
-                            if (l < 10 | l > 49)
-                            {
-                                width = 10;
-                            }
-                            for (int y = y0; y < y0 + width; y++)
-                            {
-                                for (int x = Lx2; x < Lx1; x++)
-                                    fl_MLC.SetValue(1, y, x);
-                            }
-                            y0 = y0 + width;
-                        }
-                        var MM = Multiply_subMatrix(fl_MLC, (float)curr_MeterSet, 200 - (int)Y2 + 1, 200 + (int)Y1, 200 - (int)X1 + 1, 200 + (int)X2);
-
-                        if (idx == 0)
-                        {
-                            field_tr = MM;
-                        }
-                        else
-                        {
-                            field_tr = Add_Matrix(field_tr, MM);
-                        }
-                        double X1Margen = Math.Min(X1 + margen, 200);
-                        double X2Margen = Math.Min(X2 + margen, 200);
-                        double Y1Margen = Math.Min(Y1 + margen, 200);
-                        double Y2Margen = Math.Min(Y2 + margen, 200);
-                        bitmapCrop = bitmap.Clone(new Rectangle(Convert.ToInt32(xMedio - X1Margen), Convert.ToInt32(yFondo - Y2Margen), Convert.ToInt32(X2Margen + X1Margen), Convert.ToInt32(Y2Margen + Y1Margen)), bitmap.PixelFormat);
-                        bitmapCrop = bitmap.Clone(new Rectangle(Convert.ToInt32(xMedio - X1), Convert.ToInt32(yFondo - Y2), Convert.ToInt32(X2 + X1), Convert.ToInt32(Y2 + Y1)), bitmap.PixelFormat);
+                        dibujarMLC(bitmap, cp.LeafPositions, X1, X2, Y1, Y2, Convert.ToInt32(x_calc), Convert.ToInt32(z_calc));
                     }
-
-                    // Chequeo si hay cuñas en el campo de tratamiento
-                    var cunia = CampoActual.Wedges;
-                    if (cunia.Count() > 0)
-                    {
-                        string W_Id = cunia.First().Id;
-                        double W_ang = (Math.PI / 180) * cunia.First().WedgeAngle;
-                        double W_ori = cunia.First().Direction;
-                        double h_60 = Math.Tan(W_ang) / Math.Tan(Math.PI / 3);
-                        double h_0 = 1 - h_60;
-                        double MaxSTT = 0;
-                        float[] STT_60 = new float[(int)(Y1 + Y2)];
-                        STT_60 = Fill_Array(STT_60, 1);
-                        switch (W_ori)
-                        {
-                            case 0:  //IN
-                                for (int i = 0; i < (STT_60.Length - 5); i++)
-                                {
-                                    double yy = -Y1 + 0.5 + i;
-                                    switch (CampoActual.EnergyModeDisplayName.ToString())
-                                    {
-                                        case "6X":
-                                            STT_60[i] = (float)Interp1D(Y_GSTT_6X, GSTT_6X, yy, 1);
-                                            break;
-                                        case "10X":
-                                            STT_60[i] = (float)Interp1D(Y_GSTT_10X, GSTT_10X, yy, 1);
-                                            break;
-                                        case "15X":
-                                            STT_60[i] = (float)Interp1D(Y_GSTT_15X, GSTT_15X, yy, 1);
-                                            break;
-                                    }
-                                    if (i == 0)
-                                    {
-                                        MaxSTT = STT_60[i];
-                                    }
-                                    else
-                                    {
-                                        if (STT_60[i] > MaxSTT)
-                                            MaxSTT = STT_60[i];
-                                    }
-                                }
-                                for (int i = (STT_60.Length - 5); i < (STT_60.Length); i++)
-                                {
-                                    STT_60[i] = (float)MaxSTT;
-                                }
-                                break;
-                            case 180:  // OUT
-                                for (int i = 5; i < (STT_60.Length); i++)
-                                {
-                                    double yy = -Y1 + 0.5 + i;
-                                    switch (CampoActual.EnergyModeDisplayName.ToString())
-                                    {
-                                        case "6X":
-                                            STT_60[i] = (float)Interp1D(Y_GSTT_6X, GSTT_6X, yy, -1);
-                                            break;
-                                        case "10X":
-                                            STT_60[i] = (float)Interp1D(Y_GSTT_10X, GSTT_10X, yy, -1);
-                                            break;
-                                        case "15X":
-                                            STT_60[i] = (float)Interp1D(Y_GSTT_15X, GSTT_15X, yy, -1);
-                                            break;
-                                    }
-                                    if (STT_60[i] > MaxSTT)
-                                        MaxSTT = STT_60[i];
-                                }
-                                for (int i = 0; i < (5); i++)
-                                {
-                                    STT_60[i] = (float)MaxSTT;
-                                }
-                                break;
-                        }
-                        double STT_0 = 0;
-                        switch (CampoActual.EnergyModeDisplayName.ToString())
-                        {
-                            case "6X":
-                                STT_0 = (float)Interp1D(Y_GSTT_6X, GSTT_6X, 0, 1);
-                                break;
-                            case "10X":
-                                STT_0 = (float)Interp1D(Y_GSTT_10X, GSTT_10X, 0, 1);
-                                break;
-                            case "15X":
-                                STT_0 = (float)Interp1D(Y_GSTT_15X, GSTT_15X, 0, 1);
-                                break;
-                        }
-                        float[] STT_aux = Multiply_Array(STT_60, (float)h_60);
-                        float[] STT = Add_Array(STT_aux, (float)(STT_0 * h_0));
-                        double Max_STT = 0;
-                        for (int j = 0; j < STT.Length; j++)
-                        {
-                            if (STT[j] > Max_STT)
-                                Max_STT = STT[j];
-                        }
-                        STT = Multiply_Array(STT, (float)(1 / Max_STT));
-
-                        for (int i = 0; i < field_tr.GetLength(0); i++)
-                        {
-                            for (int j = 0; j < field_tr.GetLength(1); j++)
-                            {
-                                field_tr[i, j] = STT[field_tr.GetLength(0) - i - 1] * field_tr[i, j];
-                            }
-                        }
-
-                    }
-                    //FIN  Chequeo si hay cuñas en el campo de tratamiento
-
-                    double[] poli_TPR = new double[6] { 1, TPR_20_10, Math.Pow(TPR_20_10, 2), Math.Pow(TPR_20_10, 3), Math.Pow(TPR_20_10, 4), Math.Pow(TPR_20_10, 5) };
-                    try
-                    {
-                        UM_indep = Calculo_Fotones(poli_TPR, CampoActual.EnergyModeDisplayName.ToString(), WED, DFP, X1, X2, Y1, Y2, field_tr, Dmax, TPR_20_10, Dose, Field_Dose, CampoActual.IsocenterPosition, FieldRefPoint.RefPointLocation, x_calc, y_calc, z_calc);
-                        button_Next.Enabled = true;
-                    }
-                    catch (Exception err)
-                    {
-                        MessageBox.Show("Ups! Algo no funcionó... ");
-                    }
+                    pictureBox.Image = bitmap;
+                    int yFondo = bitmap.Height / 2; // siempre es 210
+                    int xMedio = bitmap.Width / 2; // siempre es 210
+                    bitmapCrop = bitmap.Clone(new Rectangle(Convert.ToInt32(xMedio - X1), Convert.ToInt32(yFondo - Y2), Convert.ToInt32(X2 + X1), Convert.ToInt32(Y2 + Y1)), bitmap.PixelFormat);
                 }
                 else
                 {

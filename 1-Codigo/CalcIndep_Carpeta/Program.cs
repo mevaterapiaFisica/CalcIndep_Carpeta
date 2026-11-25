@@ -20,6 +20,12 @@ namespace CalcIndep_Carpeta
                 Minado.Ejecutar(args);
                 return;
             }
+            // modo batch sin Eclipse: recalcula el CI de fotones sobre el set de referencia (ver CIOffline.cs)
+            if (args.Length > 0 && args[0] == "--ci-offline")
+            {
+                CIOffline.Ejecutar(args);
+                return;
+            }
             //var equipos = Equipo.LeerArchivo();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);

@@ -45,13 +45,12 @@ namespace CalcIndep_Carpeta
 
         public static Haz seleccionarHaz(Beam campo)
         {
-            List<Haz> haces = LeerArchivo();
-            if (haces.Any(h => h.DicomID == campo.TreatmentUnit.Id && h.Etiqueta == campo.EnergyModeDisplayName))
-            {
-                return haces.First(h => h.DicomID == campo.TreatmentUnit.Id && h.Etiqueta == campo.EnergyModeDisplayName);
-            }
-            return null;
-                
+            return seleccionarHaz(LeerArchivo(), campo.TreatmentUnit.Id, campo.EnergyModeDisplayName);
+        }
+
+        public static Haz seleccionarHaz(List<Haz> haces, string equipoDicomId, string energia)
+        {
+            return haces.FirstOrDefault(h => h.DicomID == equipoDicomId && h.Etiqueta == energia);
         }
     }
 }

@@ -285,6 +285,8 @@
     <Compile Include="Equipo.cs" />
     <Compile Include="EsapiCompat.cs" />
     <Compile Include="Minado.cs" />
+    <Compile Include="CIOffline.cs" />
+    <Compile Include="Form2.CIFotones.cs" />
     <Compile Include="PlanSnapshot.cs" />
     <Compile Include="Estilos.cs" />
     <Compile Include="EstructurasDVHInforme.cs">
