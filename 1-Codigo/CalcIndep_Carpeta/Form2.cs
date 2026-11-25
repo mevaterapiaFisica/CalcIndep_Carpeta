@@ -1698,7 +1698,7 @@ namespace CalcIndep_Carpeta
                     // calculo correccion por inhomogeneidad y contorno
 
 
-                    dist_agua = Math.Sqrt(Math.Pow(prof, 2) * (1 + (Math.Pow(x_cal_iso, 2) + Math.Pow(y_cal_iso, 2)) / Math.Pow(DFP + prof, 2)));
+                    dist_agua = Math.Sqrt(Math.Pow(prof, 2) * (1 + (Math.Pow(x_cal_iso, 2) + Math.Pow(z_cal_iso, 2)) / Math.Pow(DFP + prof, 2)));
                     magni = (DFP + prof) / (DFI + dmax);
                     F_inh = TMR(WED, magni * TCeq, dmax, Dose, TC_PDD_GD_STD, prof_PDD_GD_STD, PDD_GD_10X, TPR20_10, TC_Sp, IC_Sp, Sp) / TMR(dist_agua, magni * TCeq, dmax, Dose, TC_PDD_GD_STD, prof_PDD_GD_STD, PDD_GD_10X, TPR20_10, TC_Sp, IC_Sp, Sp);
                     Sp_ind = Interp2D(IC_Sp, TC_Sp, Sp, TPR20_10, magni * TCeq) * Interp2D(TC_PDD_GD_STD, prof_PDD_GD_STD, PDD_GD_10X, 100, 100) / Interp2D(TC_PDD_GD_STD, prof_PDD_GD_STD, PDD_GD_10X, magni * TCeq, 100); //Igual
@@ -1724,7 +1724,7 @@ namespace CalcIndep_Carpeta
                     // calculo correccion por inhomogeneidad y contorno
 
 
-                    dist_agua = Math.Sqrt(Math.Pow(prof, 2) * (1 + (Math.Pow(x_cal_iso, 2) + Math.Pow(y_cal_iso, 2)) / Math.Pow(DFP + prof, 2)));
+                    dist_agua = Math.Sqrt(Math.Pow(prof, 2) * (1 + (Math.Pow(x_cal_iso, 2) + Math.Pow(z_cal_iso, 2)) / Math.Pow(DFP + prof, 2)));
                     magni = (DFP + prof) / (DFI + dmax);
                     F_inh = TMR(WED, magni * TCeq, dmax, Dose, TC_PDD_GD_STD, prof_PDD_GD_STD, PDD_GD_15X, TPR20_10, TC_Sp, IC_Sp, Sp) / TMR(dist_agua, magni * TCeq, dmax, Dose, TC_PDD_GD_STD, prof_PDD_GD_STD, PDD_GD_15X, TPR20_10, TC_Sp, IC_Sp, Sp);
                     Sp_ind = Interp2D(IC_Sp, TC_Sp, Sp, TPR20_10, magni * TCeq) * Interp2D(TC_PDD_GD_STD, prof_PDD_GD_STD, PDD_GD_15X, 100, 100) / Interp2D(TC_PDD_GD_STD, prof_PDD_GD_STD, PDD_GD_15X, magni * TCeq, 100); //Igual
@@ -1750,7 +1750,7 @@ namespace CalcIndep_Carpeta
                     // calculo correccion por inhomogeneidad y contorno
 
 
-                    dist_agua = Math.Sqrt(Math.Pow(prof, 2) * (1 + (Math.Pow(x_cal_iso, 2) + Math.Pow(y_cal_iso, 2)) / Math.Pow(DFP + prof, 2)));
+                    dist_agua = Math.Sqrt(Math.Pow(prof, 2) * (1 + (Math.Pow(x_cal_iso, 2) + Math.Pow(z_cal_iso, 2)) / Math.Pow(DFP + prof, 2)));
                     magni = (DFP + prof) / (DFI + dmax);
                     F_inh = TMR(WED, magni * TCeq, dmax, Dose, TC_PDD_GD_SRS, prof_PDD_GD_SRS, PDD_GD_6X_SRS, TPR20_10, TC_Sp, IC_Sp, Sp) / TMR(dist_agua, magni * TCeq, dmax, Dose, TC_PDD_GD_SRS, prof_PDD_GD_SRS, PDD_GD_6X_SRS, TPR20_10, TC_Sp, IC_Sp, Sp);
                     Sp_ind = Interp2D(IC_Sp, TC_Sp, Sp, TPR20_10, magni * TCeq) * Interp2D(TC_PDD_GD_SRS, prof_PDD_GD_SRS, PDD_GD_6X_SRS, 100, 100) / Interp2D(TC_PDD_GD_SRS, prof_PDD_GD_SRS, PDD_GD_6X_SRS, magni * TCeq, 100);
