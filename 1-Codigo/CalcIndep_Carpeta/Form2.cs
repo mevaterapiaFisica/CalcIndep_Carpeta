@@ -2633,7 +2633,7 @@ namespace CalcIndep_Carpeta
             {
                 //graphics.DrawLine(pen, x, yInicial, x, yFinal);                     
                 int ycum = 410;
-                for (int i = 0; i < 59; i++)
+                for (int i = 0; i < 60; i++) // 60 pares de laminas (antes 59: faltaba la ultima)
                 {
 
                     //xLaminaIzq = Convert.ToInt32(xMedio + MLCs[0, i] / 10 * long1cm);
