@@ -134,10 +134,9 @@ namespace CalcIndep_Carpeta
                     }
                     y0 = y0 + width;
                 }
-                // ponytail: la matriz de transmision queda desplazada 1 mm (filas y columnas) y con la ultima fila/columna en 0
-                // (Multiply_subMatrix). Medido 2026-11-25 sobre 601 campos: corregirlo no mejora el acuerdo con el TPS
-                // (desvio 3.02 -> 3.08) y mueve 51 campos mas de 1%, asi que se deja como esta (ver Insumos/PlanActualizacion.md).
-                var MM = Multiply_subMatrix(fl_MLC, (float)curr_MeterSet, 200 - (int)Y2 + 1, 200 + (int)Y1, 200 - (int)X1 + 1, 200 + (int)X2);
+                // Recorte de la apertura: filas = Y (de +Y2 a -Y1), columnas = X (de -X1 a +X2), exactamente Y1+Y2 por X1+X2.
+                // (Antes estaba corrido 1 mm y con la ultima fila/columna en 0, por pasar indices de MATLAB (base 1) a C# (base 0).)
+                var MM = Multiply_subMatrix(fl_MLC, (float)curr_MeterSet, 200 - (int)Y2, 200 + (int)Y1, 200 - (int)X1, 200 + (int)X2);
 
                 if (idx == 0)
                 {

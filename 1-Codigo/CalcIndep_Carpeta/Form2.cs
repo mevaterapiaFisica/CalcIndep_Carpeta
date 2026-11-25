@@ -568,7 +568,7 @@ namespace CalcIndep_Carpeta
         {
             int Lx = Matriz.GetLength(0);
             int Ly = Matriz.GetLength(1);
-            float[,] SUB = new float[x2 - x1 + 1, y2 - y1 + 1];
+            float[,] SUB = new float[x2 - x1, y2 - y1]; // filas [x1, x2) y columnas [y1, y2) de la matriz original
             for (int xi = x1; xi < x2; xi++)
             {
                 for (int yi = y1; yi < y2; yi++)
