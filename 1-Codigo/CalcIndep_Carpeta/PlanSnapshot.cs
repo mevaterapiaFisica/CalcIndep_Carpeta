@@ -157,11 +157,8 @@ namespace CalcIndep_Carpeta
             {
                 foreach (VVector iso in crearPPF.listaIsos(p)) e.Isos.Add(V(iso));
                 e.EquipoSitra = crearPPF.equipoSitra(p);
-                // misma secuencia que crearPPF.escribirPPFcompleto, en el orden natural de los campos
-                var ppf = crearPPF.escribirHeader(pac, p);
-                foreach (Beam b in p.Beams.Where(x => !x.IsSetupField))
-                    ppf = crearPPF.escribirCampo(b, p, ppf);
-                e.PPF = ppf;
+                // mismo contenido que escribe crearPPF.escribirPPFcompleto, en el orden natural de los campos
+                e.PPF = crearPPF.ppfCompleto(pac, p, p.Beams.Where(x => !x.IsSetupField));
             }
             catch (Exception ex) { e.ErrorSalidas = ex.ToString(); }
             return e;

@@ -142,8 +142,13 @@ namespace CalcIndep_Carpeta
         {
             string nombreMasID = paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id;
             string pathDirectorio = IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, crearInforme.Curso(paciente, plan).Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
-            List<string> ppf = new List<string>();
-            ppf = escribirHeader(paciente, plan);
+            File.WriteAllLines(pathDirectorio + @"\" + nombreMasID + ".PPF", ppfCompleto(paciente, plan, camposOrdenados));
+        }
+
+        // Contenido completo del PPF (sin escribir a disco); lo usa tambien el minado (PlanSnapshot).
+        public static List<string> ppfCompleto(Patient paciente, PlanSetup plan, IEnumerable<Beam> camposOrdenados)
+        {
+            List<string> ppf = escribirHeader(paciente, plan);
             foreach (Beam campo in camposOrdenados)
             {
                 ppf = escribirCampo(campo, plan, ppf);
@@ -152,7 +157,7 @@ namespace CalcIndep_Carpeta
             ppf.Add("");
             ppf.Add("");
             ppf.Add("Density correction ON");
-            File.WriteAllLines(pathDirectorio + @"\" + nombreMasID + ".PPF", ppf);
+            return ppf;
         }
 
         public static List<VVector> listaIsos(PlanSetup plan)
