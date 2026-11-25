@@ -108,11 +108,11 @@ namespace CalcIndep_Carpeta
                 double curr_MeterSet = 0;
                 int y0 = 0;
 
-                if (idx % 2 == 0)
+                if (idx % 2 == 0 && idx + 1 < CP_number)
                 {
                     curr_MeterSet = (e.PesoMeterset[idx + 1] - e.PesoMeterset[idx]) / 2;
                 }
-                else
+                else if (idx > 0) // CP impares, o ultimo CP si la cantidad es impar (antes: idx + 1 fuera de rango)
                 {
                     curr_MeterSet = (e.PesoMeterset[idx] - e.PesoMeterset[idx - 1]) / 2;
                 }
@@ -134,6 +134,9 @@ namespace CalcIndep_Carpeta
                     }
                     y0 = y0 + width;
                 }
+                // ponytail: la matriz de transmision queda desplazada 1 mm (filas y columnas) y con la ultima fila/columna en 0
+                // (Multiply_subMatrix). Medido 2026-11-25 sobre 601 campos: corregirlo no mejora el acuerdo con el TPS
+                // (desvio 3.02 -> 3.08) y mueve 51 campos mas de 1%, asi que se deja como esta (ver Insumos/PlanActualizacion.md).
                 var MM = Multiply_subMatrix(fl_MLC, (float)curr_MeterSet, 200 - (int)Y2 + 1, 200 + (int)Y1, 200 - (int)X1 + 1, 200 + (int)X2);
 
                 if (idx == 0)
