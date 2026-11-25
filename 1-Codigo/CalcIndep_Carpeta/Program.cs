@@ -12,8 +12,14 @@ namespace CalcIndep_Carpeta
         /// The main entry point for the application.
         /// </summary>
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
+            // modo batch (solo EXE standalone): --minar ... ver Minado.cs
+            if (args.Length > 0 && args[0] == "--minar")
+            {
+                Minado.Ejecutar(args);
+                return;
+            }
             //var equipos = Equipo.LeerArchivo();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
