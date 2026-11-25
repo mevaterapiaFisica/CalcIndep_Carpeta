@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -24,6 +24,11 @@ namespace CalcIndep_Carpeta
             if (args.Length > 0 && args[0] == "--ci-offline")
             {
                 CIOffline.Ejecutar(args);
+                return;
+            }
+            if (args.Length > 0 && args[0] == "--ci-barrido")
+            {
+                CIOffline.Barrido(args);
                 return;
             }
             //var equipos = Equipo.LeerArchivo();

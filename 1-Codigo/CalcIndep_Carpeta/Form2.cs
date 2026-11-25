@@ -2545,7 +2545,7 @@ namespace CalcIndep_Carpeta
             double f;
             if (sentido == 1)
             {
-                while (yy >= X[ys])
+                while (ys < X.Length - 1 && yy >= X[ys])
                 {
                     ys++;
                 }
@@ -2553,7 +2553,7 @@ namespace CalcIndep_Carpeta
             }
             else
             {
-                while (yy <= sentido * X[ys])
+                while (ys < X.Length - 1 && yy <= sentido * X[ys])
                 {
                     ys++;
                 }
@@ -2568,11 +2568,11 @@ namespace CalcIndep_Carpeta
             int xs = 0;
             int ys = 0;
             double f = 0;
-            while (xx >= X[xs])
+            while (xs < X.Length - 1 && xx >= X[xs]) // sin pasar el ultimo nodo (xx == ultimo nodo, p.ej. campo de 400 mm)
             {
                 xs++;
             }
-            while (yy >= Y[ys])
+            while (ys < Y.Length - 1 && yy >= Y[ys])
             {
                 ys++;
             }

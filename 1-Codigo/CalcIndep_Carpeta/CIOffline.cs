@@ -76,19 +76,7 @@ namespace CalcIndep_Carpeta
                         {
                             try
                             {
-                                var e = new CIFotonesEntrada
-                                {
-                                    Energia = campo.Energia,
-                                    Orientacion = etapa.Orientacion,
-                                    Iso = new[] { campo.Isocentro.x, campo.Isocentro.y, campo.Isocentro.z },
-                                    RefPos = new[] { q.Localizacion.x, q.Localizacion.y, q.Localizacion.z },
-                                    Gantry = cp0.Gantry, Colimador = cp0.Colimador, Camilla = cp0.Camilla,
-                                    Dmax = haz.Dmax, TrMLC = haz.tr_MLC, Tpr2010 = haz.TPR_20_10, Dose = haz.Dose,
-                                    Wed = q.ProfEfectiva, Dfp = q.SSD, DosisCampo = q.DosisCampo,
-                                    JX1 = cp0.X1, JX2 = cp0.X2, JY1 = cp0.Y1, JY2 = cp0.Y2,
-                                    PesoMeterset = campo.CPs.Select(c => c.PesoMeterset).ToArray(),
-                                    Laminas = campo.CPs.Select(c => A2D(c.Laminas)).ToList()
-                                };
+                                var e = Entrada(etapa, campo, q, haz);
                                 double x, z;
                                 double um = form.CalcularFotones(e, out x, out z);
                                 double sesgo = Math.Round(100 * (campo.UM - um) / campo.UM, 1);
@@ -113,6 +101,78 @@ namespace CalcIndep_Carpeta
             string resumen = Resumen(filas);
             File.WriteAllText(Path.ChangeExtension(csv, ".txt"), resumen, Encoding.UTF8);
             if (!args.Contains("--silencioso")) MessageBox.Show(resumen, "CI offline");
+        }
+
+
+        static CIFotonesEntrada Entrada(EtapaSnap etapa, CampoSnap campo, PuntoSnap q, Haz haz)
+        {
+            var cp0 = campo.CPs[0];
+            return new CIFotonesEntrada
+            {
+                Energia = campo.Energia,
+                Orientacion = etapa.Orientacion,
+                Iso = new[] { campo.Isocentro.x, campo.Isocentro.y, campo.Isocentro.z },
+                RefPos = new[] { q.Localizacion.x, q.Localizacion.y, q.Localizacion.z },
+                Gantry = cp0.Gantry, Colimador = cp0.Colimador, Camilla = cp0.Camilla,
+                Dmax = haz.Dmax, TrMLC = haz.tr_MLC, Tpr2010 = haz.TPR_20_10, Dose = haz.Dose,
+                Wed = q.ProfEfectiva, Dfp = q.SSD, DosisCampo = q.DosisCampo,
+                JX1 = cp0.X1, JX2 = cp0.X2, JY1 = cp0.Y1, JY2 = cp0.Y2,
+                PesoMeterset = campo.CPs.Select(c => c.PesoMeterset).ToArray(),
+                Laminas = campo.CPs.Select(c => A2D(c.Laminas)).ToList()
+            };
+        }
+
+        // Barrido: calcula TODOS los campos de fotones con MLC y punto localizado del set (no solo los de _CI.txt)
+        // para detectar excepciones (campos grandes, CPs impares, etc.). Salida: ci_barrido.csv
+        public static void Barrido(string[] args)
+        {
+            string set = Arg(args, "--set") ?? SetDefault;
+            string csv = Arg(args, "--csv") ?? Path.Combine(set, "ci_barrido.csv");
+            var haces = Haz.LeerArchivo();
+            var form = new Form_CI();
+            var sb = new StringBuilder("Plan;Curso;Equipo;Campo;Energia;X;Y;CPs;Estado;Detalle\n");
+            var ci = CultureInfo.InvariantCulture;
+            int ok = 0, err = 0;
+            var porMsg = new Dictionary<string, int>();
+            foreach (string archivo in Directory.GetFiles(set, "*.json"))
+            {
+                var snap = JsonConvert.DeserializeObject<PlanSnapshot>(File.ReadAllText(archivo, Encoding.UTF8));
+                if (snap.EsSuma) continue;
+                foreach (var etapa in snap.Etapas)
+                    foreach (var campo in etapa.Campos.Where(c => !c.EsSetup && c.Energia.Contains("X") && c.Cunas.Count == 0 && c.CPs.Count > 0 && c.CPs.All(k => k.Laminas != null)))
+                    {
+                        var haz = Haz.seleccionarHaz(haces, campo.Equipo, campo.Energia);
+                        var q = campo.Puntos.FirstOrDefault(p => p.Localizacion != null && Valido(p.Localizacion.x));
+                        if (haz == null || q == null || !Valido(campo.UM)) continue;
+                        var cp0 = campo.CPs[0];
+                        string estado = "ok", detalle = "";
+                        try
+                        {
+                            double x, z;
+                            var entrada = Entrada(etapa, campo, q, haz);
+                            string jy = Arg(args, "--jaws-y"); // prueba de estres: fuerza mordazas Y simetricas (mm)
+                            if (jy != null) { entrada.JY1 = -D(jy); entrada.JY2 = D(jy); }
+                            string jx = Arg(args, "--jaws-x"); // idem para X
+                            if (jx != null) { entrada.JX1 = -D(jx); entrada.JX2 = D(jx); }
+                            double um = form.CalcularFotones(entrada, out x, out z);
+                            if (!Valido(um)) { estado = "no numerico"; detalle = um.ToString(ci); }
+                        }
+                        catch (Exception ex)
+                        {
+                            estado = "error";
+                            var fr = new System.Diagnostics.StackTrace(ex, true).GetFrames();
+                            detalle = ex.GetType().Name + ": " + ex.Message + " @ " + string.Join(" < ", (fr ?? new System.Diagnostics.StackFrame[0]).Take(3).Select(f => f.GetMethod().Name + ":" + f.GetFileLineNumber()));
+                        }
+                        if (estado == "ok") ok++; else { err++; int n; porMsg.TryGetValue(estado + " " + detalle, out n); porMsg[estado + " " + detalle] = n + 1; }
+                        sb.AppendLine(string.Join(";", snap.PlanId, snap.CursoId, campo.Equipo, campo.Id, campo.Energia,
+                            (cp0.X2 - cp0.X1).ToString("0", ci), (cp0.Y2 - cp0.Y1).ToString("0", ci), campo.CPs.Count, estado, detalle.Replace(";", ",")));
+                    }
+            }
+            File.WriteAllText(csv, sb.ToString(), Encoding.UTF8);
+            var res = new StringBuilder("ok=" + ok + " problemas=" + err + "\n");
+            foreach (var kv in porMsg.OrderByDescending(k => k.Value)) res.AppendLine(kv.Value + " x " + kv.Key);
+            File.WriteAllText(Path.ChangeExtension(csv, ".txt"), res.ToString(), Encoding.UTF8);
+            if (!args.Contains("--silencioso")) MessageBox.Show(res.ToString(), "CI barrido");
         }
 
         static float[,] A2D(float[][] a)
