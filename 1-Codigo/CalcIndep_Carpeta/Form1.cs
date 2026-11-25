@@ -264,7 +264,7 @@ namespace CalcIndep_Carpeta
             {
                 cerrarPaciente();
             }
-            System.Environment.Exit(1);
+            Close(); // antes Environment.Exit(1): cerraba todo Eclipse en modo plugin
         }
 
         private void button_PPF_Click(object sender, EventArgs e)
@@ -294,9 +294,9 @@ namespace CalcIndep_Carpeta
                     //crearPatMove.generarTodosLosPatMove(paciente, (PlanSetup)plan);
                     crearPatMove.enviarTodosLosCorrimientos(paciente, (PlanSetup)plan);
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    MessageBox.Show("Ocurrió un error:\n" + e.ToString());
+                    MessageBox.Show("Ocurrió un error:\n" + ex.ToString());
                     throw;
                 }
             }
@@ -306,9 +306,9 @@ namespace CalcIndep_Carpeta
                 {
                     crearPatMove.enviarTodosLosCorrimientos(paciente, (PlanSum)plan);
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    MessageBox.Show("Ocurrió un error:\n" + e.ToString());
+                    MessageBox.Show("Ocurrió un error:\n" + ex.ToString());
                     throw;
                 }
             }
@@ -460,7 +460,7 @@ namespace CalcIndep_Carpeta
 
         private List<string> ObtenerImagenesPaciente(VMS.TPS.Common.Model.API.Patient paciente)
         {
-            return Directory.GetFiles(Properties.Settings.Default.PathPrograma + @"\Imagenes").Where(f => f.Contains(paciente.Id)).ToList();
+            return Directory.GetFiles(Properties.Settings.Default.PathPrograma + @"\Imagenes").Where(f => IO.ArchivoEsDePaciente(f, paciente.Id)).ToList();
         }
         private string NombreEquipo(PlanSetup plan)
         {

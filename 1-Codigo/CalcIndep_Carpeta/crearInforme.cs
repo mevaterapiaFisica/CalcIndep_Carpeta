@@ -53,7 +53,7 @@ namespace CalcIndep_Carpeta
 
         public static bool obtenerImagenes(Patient paciente)
         {
-            List<string> imagenes = Directory.GetFiles(Properties.Settings.Default.PathPrograma + @"\Imagenes").Where(f => f.Contains(paciente.Id)).ToList();
+            List<string> imagenes = Directory.GetFiles(Properties.Settings.Default.PathPrograma + @"\Imagenes").Where(f => IO.ArchivoEsDePaciente(f, paciente.Id)).ToList();
             if (imagenes.Count == 3)
             {
                 File.Move(imagenes[0], paciente.Id + "_axial.png");
@@ -397,14 +397,14 @@ namespace CalcIndep_Carpeta
         {
             string nombreMasID = paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id;
             string pathDirectorio = IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, Curso(paciente, plan).Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
-            string path = IO.GetUniqueFilename("", nombreMasID + "_Informe", "pdf");
+            string path = IO.GetUniqueFilename(pathDirectorio + @"\", nombreMasID + "_Informe", "pdf");
             PdfDocumentRenderer pdfRenderer = new PdfDocumentRenderer();
             Document Informe = informe(paciente, plan, imagen, estructuras);
             if (Informe != null)
             {
                 pdfRenderer.Document = Informe;
                 pdfRenderer.RenderDocument();
-                pdfRenderer.PdfDocument.Save(pathDirectorio + @"\" + path);
+                pdfRenderer.PdfDocument.Save(path);
                 MessageBox.Show("Se ha generado el informe del paciente correctamente");
                 File.Delete("DVH.png");
                 File.Delete("sagital.png");
@@ -418,14 +418,14 @@ namespace CalcIndep_Carpeta
         {
             string nombreMasID = paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id;
             string pathDirectorio = IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, Curso(paciente, plan).Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
-            string path = IO.GetUniqueFilename("", nombreMasID + "_Informe", "pdf");
+            string path = IO.GetUniqueFilename(pathDirectorio + @"\", nombreMasID + "_Informe", "pdf");
             PdfDocumentRenderer pdfRenderer = new PdfDocumentRenderer();
             Document Informe = informe(paciente, plan, estructuras);
             if (Informe != null)
             {
                 pdfRenderer.Document = Informe;
                 pdfRenderer.RenderDocument();
-                pdfRenderer.PdfDocument.Save(pathDirectorio + @"\" + path);
+                pdfRenderer.PdfDocument.Save(path);
                 MessageBox.Show("Se ha generado el informe del paciente correctamente");
                 File.Delete("DVH.png");
                 File.Delete("sagital.png");

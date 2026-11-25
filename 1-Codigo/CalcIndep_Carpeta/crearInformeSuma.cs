@@ -38,7 +38,7 @@ namespace CalcIndep_Carpeta
             else if (imagenesPaciente > 0)
             {
                 MessageBox.Show("Se encontraron " + imagenesPaciente.ToString() + " imágenes del paciente (se esperaban 3).\nPor favor repetir el procedimiento desde el inicio");
-                foreach (string imagen in Directory.GetFiles(Properties.Settings.Default.PathPrograma + @"\Imagenes").Where(f => f.Contains(paciente.Id)))
+                foreach (string imagen in Directory.GetFiles(Properties.Settings.Default.PathPrograma + @"\Imagenes").Where(f => IO.ArchivoEsDePaciente(f, paciente.Id)))
                 {
                     File.Delete(imagen);
                 }
@@ -509,7 +509,7 @@ namespace CalcIndep_Carpeta
 
         public static int obtenerYContarImagenes(Patient paciente)
         {
-            List<string> imagenes = Directory.GetFiles(Properties.Settings.Default.PathPrograma + @"\Imagenes").Where(f => f.Contains(paciente.Id)).ToList();
+            List<string> imagenes = Directory.GetFiles(Properties.Settings.Default.PathPrograma + @"\Imagenes").Where(f => IO.ArchivoEsDePaciente(f, paciente.Id)).ToList();
             if (imagenes.Count == 3)
             {
                 File.Move(imagenes[0], Properties.Settings.Default.PathPrograma + @"\Imagenes\" + paciente.Id + "_axial.png");
@@ -521,7 +521,7 @@ namespace CalcIndep_Carpeta
 
         public static List<string> obtenerYListarImagenes(Patient paciente)
         {
-            return Directory.GetFiles(Properties.Settings.Default.PathPrograma + @"\Imagenes").Where(f => f.Contains(paciente.Id)).ToList();
+            return Directory.GetFiles(Properties.Settings.Default.PathPrograma + @"\Imagenes").Where(f => IO.ArchivoEsDePaciente(f, paciente.Id)).ToList();
         }
 
         public static bool esCero(Tuple<int, int> par)
@@ -948,14 +948,14 @@ namespace CalcIndep_Carpeta
 
             string nombreMasID = paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id;
             string pathDirectorio = IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, crearInforme.Curso(paciente, plan).Id, plan.Id,plan_setup.Beams.First().TreatmentUnit.Id);
-            string path = IO.GetUniqueFilename("", nombreMasID + "_Informe", "pdf");
+            string path = IO.GetUniqueFilename(pathDirectorio + @"\", nombreMasID + "_Informe", "pdf");
             PdfDocumentRenderer pdfRenderer = new PdfDocumentRenderer();
             Document Informe = informe(paciente, plan, imagen, estructuras);
             if (Informe != null)
             {
                 pdfRenderer.Document = Informe;
                 pdfRenderer.RenderDocument();
-                pdfRenderer.PdfDocument.Save(pathDirectorio + @"\" + path);
+                pdfRenderer.PdfDocument.Save(path);
                 MessageBox.Show("Se ha generado el informe del paciente correctamente");
                 File.Delete("DVH.png");
                 File.Delete("sagital.png");
@@ -978,14 +978,14 @@ namespace CalcIndep_Carpeta
             }
             string nombreMasID = paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id;
             string pathDirectorio = IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, crearInforme.Curso(paciente, plan).Id, plan.Id, plan_setup.Beams.First().TreatmentUnit.Id);
-            string path = IO.GetUniqueFilename("", nombreMasID + "_Informe", "pdf");
+            string path = IO.GetUniqueFilename(pathDirectorio + @"\", nombreMasID + "_Informe", "pdf");
             PdfDocumentRenderer pdfRenderer = new PdfDocumentRenderer();
             Document Informe = informe(paciente, plan, estructuras);
             if (Informe != null)
             {
                 pdfRenderer.Document = Informe;
                 pdfRenderer.RenderDocument();
-                pdfRenderer.PdfDocument.Save(pathDirectorio + @"\" + path);
+                pdfRenderer.PdfDocument.Save(path);
                 MessageBox.Show("Se ha generado el informe del paciente correctamente");
                 File.Delete(Properties.Settings.Default.PathPrograma + @"\Imagenes\" + paciente.Id + "_DVH.png");
                 File.Delete(Properties.Settings.Default.PathPrograma + @"\Imagenes\" + paciente.Id + "_sagital.png");

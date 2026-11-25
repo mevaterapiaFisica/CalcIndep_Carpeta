@@ -65,7 +65,7 @@ namespace CalcIndep_Carpeta
             DeltaCouch = aux[13].ToLower() == "true";
             Imagenes = aux[14].ToLower() == "true";
             Detector = aux[15];
-            DoseRate = Convert.ToDouble(aux[16]);
+            DoseRate = double.Parse(aux[16], System.Globalization.CultureInfo.InvariantCulture);
         }
 
         private static List<Equipo> _cache;

@@ -51,12 +51,25 @@ namespace CalcIndep_Carpeta
             var energias = campos.Select(c => c.EnergyModeDisplayName).ToList();
             if (energias.Distinct().Count()>1)
             {
-                return energias.OrderByDescending(s => int.Parse(s.Substring(0, s.Length - 1))).FirstOrDefault();
+                return energias.OrderByDescending(s => ValorEnergia(s)).FirstOrDefault();
             }
             else
             {
                 return energias.First();
             }
+        }
+
+        // "6X", "6X-SRS", "10X-FFF", "16E" -> 6, 6, 10, 16
+        public static int ValorEnergia(string energia)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(energia ?? "", @"^\d+");
+            return m.Success ? int.Parse(m.Value) : 0;
+        }
+
+        // fotones: 6X, 10X, 15X, 6X-SRS, FFF... ; electrones: 6E, 9E, 12E, 16E...
+        public static bool EsFoton(string energia)
+        {
+            return energia != null && energia.Contains("X");
         }
         public static List<string> escribirCampo(Beam campo, PlanSetup plan, List<string> campoPPF)
         {
@@ -73,14 +86,7 @@ namespace CalcIndep_Carpeta
             double tamX = Math.Round(x2 + x1, 0);
             double tamY = Math.Round(y2 + y1, 0);
             string haz = "";
-            if (campo.EnergyModeDisplayName == "6X" || campo.EnergyModeDisplayName == "10X" || campo.EnergyModeDisplayName == "6X-SRS")    //FALTA SRS!!!!!!!!!!!!!!!!!!
-            {
-                haz = "PHOTON";
-            }
-            else
-            {
-                haz = "ELECTRON";
-            }
+            haz = EsFoton(campo.EnergyModeDisplayName) ? "PHOTON" : "ELECTRON";
             if (y2 == y1) //simetrico en Y
             {
                 y1 = 0;
@@ -218,44 +224,15 @@ namespace CalcIndep_Carpeta
             string equipoSitra = equipo.PrefijoSitra;
             string energia = EnergiaMaximaPlan(plan);
             
-            if (energia.Contains("X"))
+            int valor = ValorEnergia(energia);
+            if (EsFoton(energia))
             {
-                if (equipo.Centro== "San Justo")
-                {
-                    equipoSitra += "_FOTONES";
-                }
-                else
-                {
-                    equipoSitra += "_Fotones";
-                }
-                if(energia.Contains("6"))
-                {
-                    equipoSitra += "_06MV";
-                }
-                else if (energia.Contains("10"))
-                {
-                    equipoSitra += "_10MV";
-                }
-                else if (energia.Contains("15"))
-                {
-                    equipoSitra += "_15MV";
-                }
+                equipoSitra += equipo.Centro == "San Justo" ? "_FOTONES" : "_Fotones";
+                equipoSitra += "_" + valor.ToString("00") + "MV";
             }
             else
             {
-                equipoSitra += "_Electrones";
-                if (energia.Contains("6"))
-                {
-                    equipoSitra += "_06MeV";
-                }
-                else if (energia.Contains("9"))
-                {
-                    equipoSitra += "_09MeV";
-                }
-                else if (energia.Contains("12"))
-                {
-                    equipoSitra += "_12MeV";
-                }
+                equipoSitra += "_Electrones_" + valor.ToString("00") + "MeV";
             }
         
             return equipoSitra;

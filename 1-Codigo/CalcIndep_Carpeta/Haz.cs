@@ -26,11 +26,11 @@ namespace CalcIndep_Carpeta
             SN = aux[0];
             DicomID = aux[1];
             Etiqueta = aux[2];
-            Dmax = Convert.ToDouble(aux[3]);
-            tr_MLC = Convert.ToDouble(aux[4]);
-            TPR_20_10 = Convert.ToDouble(aux[5]);
-            Dose = Convert.ToDouble(aux[6]);
-            Energia = Convert.ToDouble(aux[7]);
+            Dmax = double.Parse(aux[3], System.Globalization.CultureInfo.InvariantCulture);
+            tr_MLC = double.Parse(aux[4], System.Globalization.CultureInfo.InvariantCulture);
+            TPR_20_10 = double.Parse(aux[5], System.Globalization.CultureInfo.InvariantCulture);
+            Dose = double.Parse(aux[6], System.Globalization.CultureInfo.InvariantCulture);
+            Energia = double.Parse(aux[7], System.Globalization.CultureInfo.InvariantCulture);
         }
         public static List<Haz> LeerArchivo()
         {

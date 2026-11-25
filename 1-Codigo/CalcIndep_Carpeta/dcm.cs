@@ -60,7 +60,7 @@ namespace CalcIndep_Carpeta
         public static List<string> listaDCM(Patient paciente, PlanSetup plan)
         {
             Equipo equipo = Equipo.seleccionarEquipo(plan);
-            return Directory.GetFiles(equipo.PathDICOMParaAsignar(), "*.dcm").Where(f => f.Contains(paciente.Id)).ToList();
+            return Directory.GetFiles(equipo.PathDICOMParaAsignar(), "*.dcm").Where(f => IO.ArchivoEsDePaciente(f, paciente.Id)).ToList();
         }
 
         public void crearOtro(string archivo)
@@ -182,7 +182,17 @@ namespace CalcIndep_Carpeta
                     dcmOtro.crearOtro(dcmPath);
                     if (dcmRP.UID == dcmOtro.PlanUID)
                     {
-                        listaDCMs.Add(new Tuple<string, string>(dcmPath, dcmOtro.UID));
+                        string IDImagen = dcmOtro.ID;
+                        if (dcmRP.camposDCMsetup.Any(c=>c.ID+"-DRR"==IDImagen))
+                        {
+                            listaDCMs.Add(new Tuple<string, string>(dcmPath, dcmOtro.UID));
+                        }
+                        else
+                        {
+                            // TODO(DicomExport): estos RI no se reutilizan, borrarlos es intencional.
+                            // Desaparece al migrar a DicomExport (solo se exporta lo necesario).
+                            File.Delete(dcmPath);
+                        }
                     }
                 }
                 foreach (string dcmPath in ListaDCMPaciente.Where(f => Path.GetFileName(f).StartsWith("RS")))
@@ -590,20 +600,13 @@ namespace CalcIndep_Carpeta
 
         public static List<string> listaDCMPacienteEquipo(Patient paciente, Equipo equipo)
         {
-            List<string> lista = Directory.GetFiles(equipo.PathDICOMParaAsignar()).Where(f => f.Contains(paciente.Id)).ToList();
-            string contenido = lista.Where(t => Path.GetFileName(t).StartsWith("RP")).Count() + " planes " + lista.Where(t => Path.GetFileName(t).StartsWith("RS")).Count() + " estructuras \n" +
-                                lista.Where(t => Path.GetFileName(t).StartsWith("RI")).Count() + " DRRs y " + lista.Where(t => Path.GetFileName(t).StartsWith("CT")).Count() + " cortes tomográficos";
-            /*if (MessageBox.Show("Se encontraron " + contenido + "\n¿Desea exportarlos?", "Exportar", MessageBoxButtons.YesNo) == DialogResult.Yes)
-            {
-                return lista;
-            }
-            return new List<string>();*/
+            List<string> lista = Directory.GetFiles(equipo.PathDICOMParaAsignar()).Where(f => IO.ArchivoEsDePaciente(f, paciente.Id)).ToList();
             return lista;
         }
 
         public static List<string> listaDCMPacienteEq3(Patient paciente)
         {
-            List<string> lista = Directory.GetFiles(Properties.Settings.Default.PathDCMAsignarEq3).Where(f => f.Contains(paciente.Id)).ToList();
+            List<string> lista = Directory.GetFiles(Properties.Settings.Default.PathDCMAsignarEq3).Where(f => IO.ArchivoEsDePaciente(f, paciente.Id)).ToList();
             string contenido = lista.Where(t => Path.GetFileName(t).StartsWith("RP")).Count() + " planes " + lista.Where(t => Path.GetFileName(t).StartsWith("RS")).Count() + " estructuras \n" +
                                 lista.Where(t => Path.GetFileName(t).StartsWith("RI")).Count() + " DRRs y " + lista.Where(t => Path.GetFileName(t).StartsWith("CT")).Count() + " cortes tomográficos";
             if (MessageBox.Show("Se encontraron " + contenido + "\n¿Desea exportarlos?", "Exportar", MessageBoxButtons.YesNo) == DialogResult.Yes)
@@ -614,7 +617,7 @@ namespace CalcIndep_Carpeta
         }
         public static List<string> ListaDCMPacienteQuilmes(Patient paciente)
         {
-            List<string> lista = Directory.GetFiles("\\\\10.130.1.253\\FisicaQuilmes\\12_ParaEnviar\\Pacientes").Where(f => f.Contains(paciente.Id)).ToList();
+            List<string> lista = Directory.GetFiles("\\\\10.130.1.253\\FisicaQuilmes\\12_ParaEnviar\\Pacientes").Where(f => IO.ArchivoEsDePaciente(f, paciente.Id)).ToList();
             string contenido = lista.Where(t => Path.GetFileName(t).StartsWith("RP")).Count() + " planes " + lista.Where(t => Path.GetFileName(t).StartsWith("RS")).Count() + " estructuras \n" +
                                 lista.Where(t => Path.GetFileName(t).StartsWith("RI")).Count() + " DRRs y " + lista.Where(t => Path.GetFileName(t).StartsWith("CT")).Count() + " cortes tomográficos";
             if (MessageBox.Show("Se encontraron " + contenido + "\n¿Desea exportarlos?", "Exportar", MessageBoxButtons.YesNo) == DialogResult.Yes)
