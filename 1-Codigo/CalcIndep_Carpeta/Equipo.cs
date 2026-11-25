@@ -68,6 +68,8 @@ namespace CalcIndep_Carpeta
             DoseRate = Convert.ToDouble(aux[16]);
         }
 
+        private static List<Equipo> _cache;
+
         public static List<Equipo> LeerArchivo()
         {
             List<Equipo> list = new List<Equipo>();
@@ -88,12 +90,21 @@ namespace CalcIndep_Carpeta
                 salida.Add(equipo.ToString());
             }
             File.WriteAllLines(pathEquipos, salida.ToArray());
+            _cache = null;
         }
 
         public static Equipo seleccionarEquipo(string DicomRT)
         {
-            List<Equipo> equipos = LeerArchivo();
-            return equipos.First(s => s.DicomID == DicomRT);
+            if (_cache == null)
+            {
+                _cache = LeerArchivo();
+            }
+            Equipo equipo = _cache.FirstOrDefault(s => s.DicomID == DicomRT);
+            if (equipo == null)
+            {
+                throw new InvalidOperationException("No se encontró el equipo con DicomID '" + DicomRT + "' en " + pathEquipos);
+            }
+            return equipo;
         }
 
         public static Equipo seleccionarEquipo(PlanSetup plan)
@@ -110,51 +121,6 @@ namespace CalcIndep_Carpeta
             return Path.Combine(this.PathDICOM, "5 - Para Asignar");
         }
     }
-
-    /*public class Haz
-    {
-        public static string pathEnergias = @"\\ARIAMEVADB-SVR\va_data$\Calculo Independiente\Energias.csv";
-        public int ID_Equipo { get; set; }
-        public string Modalidad { get; set; }
-        public int Energia { get; set; }
-        public double Dmax { get; set; }
-        public double tr_MLC { get; set; }
-        public double TPR_20_10 { get; set; }
-        public double Dose { get; set; }
-
-        public override string ToString()
-        {
-            return ID_Equipo.ToString() + ";" + Modalidad + ";" + Energia.ToString() + ";" + Dmax.ToString() + ";" + tr_MLC.ToString() + ";" + TPR_20_10.ToString() + ";" + Dose.ToString();
-        }
-
-        public void EscribirArchivo(List<Equipo> equipos)
-        {
-            List<string> salida = new List<string>();
-            salida.Add("ID_Equipo;Modalidad;Energia;Dmax;tr_MLC;TPR_20_10");
-            foreach (Equipo equipo in equipos)
-            {
-                foreach (Haz haz in equipo.Haces)
-                {
-                    salida.Add(haz.ToString());
-                }
-            }
-            File.WriteAllLines(pathEnergias, salida.ToArray());
-        }
-        public haz(string linea)
-        {
-            string[] aux = linea.Split(',');
-            SN = aux[0];
-            DicomID = aux[1];
-            Dmax = aux[2];
-            tr_MLC = aux[3];
-            TPR_20_10 = aux[4];
-            Dose = aux[5];
-            Energia = aux[6];
-        }
-    }
-    */
-
-
 
 
 }

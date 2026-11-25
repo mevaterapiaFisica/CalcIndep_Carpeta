@@ -31,12 +31,11 @@ namespace CalcIndep_Carpeta
             List<string> header = new List<string>();
             header = File.ReadAllLines(Properties.Settings.Default.PathPrograma + @"\" + "PPFheader.txt").ToList();
             header[5] += numCampos.ToString();
-            header[6] += Math.Round(plan.UniqueFractionation.PrescribedDosePerFraction.Dose, 0).ToString();
+            header[6] += Math.Round(plan.GetPrescribedDosePerFraction().Dose, 0).ToString();
             header[7] += "100.0";
-            header[8] += plan.UniqueFractionation.NumberOfFractions.ToString();
+            header[8] += plan.GetNumberOfFractions().ToString();
             header[9] += Math.Round(plan.PlanNormalizationValue,1).ToString();
-            //header[9] += ""; //completar
-            //header[10] += ""; //completar
+            //header[10]: sin completar
             header[12] += paciente.LastName + "^" + paciente.FirstName;
             header[13] += paciente.Id;
             header[15] += DateTime.Today.ToString("ddMMyyyy");
@@ -66,7 +65,7 @@ namespace CalcIndep_Carpeta
             {
                 sumaPesos += c.WeightFactor;
             }
-            double factorPesos = plan.UniqueFractionation.PrescribedDosePerFraction.Dose / (100 * sumaPesos);
+            double factorPesos = plan.GetPrescribedDosePerFraction().Dose / (100 * sumaPesos);
             double y2 = Math.Round((campo.ControlPoints.First().JawPositions.Y2), 0);
             double y1 = Math.Round((-campo.ControlPoints.First().JawPositions.Y1), 0);
             double x2 = Math.Round((campo.ControlPoints.First().JawPositions.X2), 0);
@@ -259,163 +258,12 @@ namespace CalcIndep_Carpeta
                 }
             }
         
-            /*string equipoString = "";
-            if (campo.TreatmentUnit.Id == "Varian-600C")
-                equipoString += "CASTELAR_EQ2_Fotones_06MV";
-            else if(campo.TreatmentUnit.Id == "CRC_EQ1")
-            {
-                equipoString += "CASTELAR_EQ1";
-                if (campo.EnergyModeDisplayName == "6X")
-                {
-                    equipoString += "Fotones_06MV";
-                }
-                else if (campo.EnergyModeDisplayName == "6E")
-                {
-                    equipoString += "Electrones_06MeV";
-                }
-                else if (campo.EnergyModeDisplayName == "9E")
-                {
-                    equipoString += "Electrones_09MeV";
-                }
-                else if (campo.EnergyModeDisplayName == "12E")
-                {
-                    equipoString += "Electrones_12MeV";
-                }
-            }
-
-            else if (campo.TreatmentUnit.Id == "Equipo1")
-            {
-                equipoString += "MEVA_EQ1_Fotones_06MV";
-            }
-            else if (campo.TreatmentUnit.Id == "Equipo 2 6EX")
-            {
-                equipoString += "MEVA_EQ2_Fotones_06MV";
-            }
-            else if (campo.TreatmentUnit.Id == "Equipo3")
-            {
-                equipoString += "MEVA_EQ3_";
-                if (campo.EnergyModeDisplayName == "6X")
-                {
-                    equipoString += "Fotones_06MV";
-                }
-                else if (campo.EnergyModeDisplayName == "10X")
-                {
-                    equipoString += "Fotones_10MV";
-                }
-                else if (campo.EnergyModeDisplayName == "6E")
-                {
-                    equipoString += "Electrones_06MeV";
-                }
-                else if (campo.EnergyModeDisplayName == "9E")
-                {
-                    equipoString += "Electrones_09MeV";
-                }
-                else if (campo.EnergyModeDisplayName == "12E")
-                {
-                    equipoString += "Electrones_12MeV";
-                }
-                /*else if (campo.EnergyModeDisplayName == "16E")
-                {
-                    equipoString += "Electrones_16MeV";
-                }
-                else if (campo.EnergyModeDisplayName == "20E")
-                {
-                    equipoString += "Electrones_20MeV";
-                }
-
-            }
-            else if (campo.TreatmentUnit.Id == "D-2300CD")
-            {
-                equipoString += "MEVA_EQ4";
-                {
-                    if (campo.EnergyModeDisplayName == "6X" || campo.EnergyModeDisplayName == "6X-SRS")
-                    {
-                        equipoString += "-Trilogy_Fotones_06MV";
-                    }
-                    else if (campo.EnergyModeDisplayName == "10X")
-                    {
-                        equipoString += "-Trilogy_Fotones_10MV";
-                    }
-                    else if (campo.EnergyModeDisplayName == "6E")
-                    {
-                        equipoString += "_Electrones_06MeV";
-                    }
-                    else if (campo.EnergyModeDisplayName == "9E")
-                    {
-                        equipoString += "_Electrones_09MeV";
-                    }
-                    else if (campo.EnergyModeDisplayName == "12E")
-                    {
-                        equipoString += "_Electrones_12MeV";
-                    }
-                    else if (campo.EnergyModeDisplayName == "15E")
-                    {
-                        equipoString += "_Electrones_15MeV";
-                    }
-                    else if (campo.EnergyModeDisplayName == "18E")
-                    {
-                        equipoString += "_Electrones_18MeV";
-                    }
-                    else if (campo.EnergyModeDisplayName == "22E")
-                    {
-                        equipoString += "_Electrones_22MeV";
-                    }
-                }
-            }
-            else if (campo.TreatmentUnit.Id == "PBA_6EX_730")
-            {
-                equipoString += "CETRO_Fotones_06MV";
-            }
-            else if (campo.TreatmentUnit.Id == "CL21EX")
-            {
-                equipoString += "MEDRANO_Fotones_06MV";
-            }
-            else if (campo.TreatmentUnit.Id == "EQ2_iX_827")
-            {
-                equipoString += "QUILMES_EQ2";
-                {
-                    if (campo.EnergyModeDisplayName == "6X")
-                    {
-                        equipoString += "_Fotones_06MV";
-                    }
-                    else if (campo.EnergyModeDisplayName == "15X")
-                    {
-                        equipoString += "_Fotones_15MV";
-                    }
-                    else if (campo.EnergyModeDisplayName == "6E")
-                    {
-                        equipoString += "_Electrones_06MeV";
-                    }
-                    else if (campo.EnergyModeDisplayName == "9E")
-                    {
-                        equipoString += "_Electrones_09MeV";
-                    }
-                    else if (campo.EnergyModeDisplayName == "12E")
-                    {
-                        equipoString += "_Electrones_12MeV";
-                    }                    
-                }
-            }
-            else if (campo.TreatmentUnit.Id == "QBA_600CD_523")
-            {
-                equipoString += "QUILMES_Fotones_06MV";
-            }
-             
-            else if (campo.TreatmentUnit.Id == "6oo C/D")
-            {
-                equipoString += "SANJUSTO_EQ1_FOTONES_06MV";
-            } 
-            else if (campo.TreatmentUnit.Id == "Varian 21 EX")
-            {
-                equipoString += "SANJUSTO_EQ2_FOTONES_06MV";
-            } */
             return equipoSitra;
 
         }
         public static bool EquipoEsIEC(Beam campo)
         {
             return Equipo.seleccionarEquipo(campo.TreatmentUnit.Id).EsNormaIEC;
-            //return equipoSitra(campo).Contains("MEDRANO") || equipoSitra(campo).Contains("EQ3") || equipoSitra(campo).Contains("QUILMES");
         }
 
         public static VVector restaVectores(VVector v1, VVector v2)

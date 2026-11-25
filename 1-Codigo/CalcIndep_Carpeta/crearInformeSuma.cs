@@ -545,7 +545,7 @@ namespace CalcIndep_Carpeta
             {
                 Beam campo = ((PlanSetup)plan).Beams.First();
                 dosisTotal = ((PlanSetup)plan).TotalPrescribedDose.Dose;
-                numeroFracciones = ((PlanSetup)plan).UniqueFractionation.NumberOfFractions;
+                numeroFracciones = ((PlanSetup)plan).GetNumberOfFractions();
                 if (campo.MLCPlanType == MLCPlanType.DoseDynamic && campo.ControlPoints.Count() > 30)
                 {
                     textoTipoTratamiento = "de intensidad modulada (IMRT)";
@@ -567,10 +567,12 @@ namespace CalcIndep_Carpeta
             }
             else
             {
+                dosisTotal = 0;
+                numeroFracciones = 0;
                 foreach (PlanSetup planSetup in ((PlanSum)plan).PlanSetups)
                 {
                     dosisTotal += planSetup.TotalPrescribedDose.Dose;
-                    numeroFracciones += planSetup.UniqueFractionation.NumberOfFractions;
+                    numeroFracciones += planSetup.GetNumberOfFractions();
                 }
                 Beam campo = ((PlanSum)plan).PlanSetups.First().Beams.First();
                 if (campo.MLCPlanType == MLCPlanType.DoseDynamic && campo.ControlPoints.Count() > 30)

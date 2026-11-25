@@ -74,25 +74,18 @@ namespace CalcIndep_Carpeta
         }
         public static string merge(PlanSetup plan)
         {
-            bool fusionables = false;
             string texto = "";
+            var campos = plan.Beams.Where(c => c.MLCPlanType != MLCPlanType.VMAT && c.MLCPlanType != MLCPlanType.ArcDynamic && !c.IsSetupField && c.Wedges.Count() == 0 && c.Applicator == null).ToList();
+            bool fusionables = false;
+            for (int i = 0; i < campos.Count && !fusionables; i++)
             {
-                foreach (Beam campo1 in plan.Beams)
+                for (int j = i + 1; j < campos.Count; j++)
                 {
-                    if (campo1.MLCPlanType != MLCPlanType.VMAT && campo1.MLCPlanType != MLCPlanType.ArcDynamic && !campo1.IsSetupField && campo1.Wedges.Count() == 0 && campo1.Applicator == null)
+                    if (camposFusionables(campos[i], campos[j]))
                     {
-                        foreach (Beam campo2 in plan.Beams)
-                        {
-                            if (campo2.MLCPlanType != MLCPlanType.VMAT && campo2.MLCPlanType != MLCPlanType.ArcDynamic && !campo2.IsSetupField && campo2.Wedges.Count() == 0 && campo2.Applicator == null)
-                            {
-                                if (campo1.Id != campo2.Id && camposFusionables(campo1, campo2))
-                                {
-                                    fusionables = true;
-                                }
-                            }
-                        }
+                        fusionables = true;
+                        break;
                     }
-
                 }
             }
             if (fusionables)
@@ -105,13 +98,14 @@ namespace CalcIndep_Carpeta
         public static string comparaIsosPlanSuma(PlanSum planSuma)
         {
             string texto = "";
-            foreach (PlanSetup etapaA in planSuma.PlanSetups)
+            var etapas = planSuma.PlanSetups.ToList();
+            for (int i = 0; i < etapas.Count; i++)
             {
-                foreach (PlanSetup etapaB in planSuma.PlanSetups)
+                for (int j = i + 1; j < etapas.Count; j++)
                 {
-                    if (isosDiferentes(etapaA, etapaB))
+                    if (isosDiferentes(etapas[i], etapas[j]))
                     {
-                        texto += "\nLos planes " + etapaA.Id + " y " + etapaB.Id + " tienen isos similares.\nEvaluar la utilización de un mismo iso";
+                        texto += "\nLos planes " + etapas[i].Id + " y " + etapas[j].Id + " tienen isos similares.\nEvaluar la utilización de un mismo iso";
                     }
                 }
             }
@@ -341,7 +335,7 @@ namespace CalcIndep_Carpeta
             {
                 foreach (PlanSetup planAp in plan.Course.PlanSetups)
                 {
-                    if (planAp.ApprovalStatus == PlanSetupApprovalStatus.PlanningApproved && planAp.ApprovalStatus == PlanSetupApprovalStatus.TreatmentApproved)
+                    if (planAp.ApprovalStatus == PlanSetupApprovalStatus.PlanningApproved || planAp.ApprovalStatus == PlanSetupApprovalStatus.TreatmentApproved)
                     {
                         return texto;
                     }
@@ -379,21 +373,6 @@ namespace CalcIndep_Carpeta
             }
             return texto;
         }
-
-        /*public static string tablaTolerancia(Beam campo)
-        {
-            string texto = "";
-            if (campo.ToleranceTableLabel =="")
-            {
-                texto += "\n" + campo.Id + ": el campo no tiene tabla de tolerancia";
-            }
-            else if 
-        }
-        /public static string dosisPlanVsdosisPuntoRef(PlanSetup plan)
-        {
-            string texto = "";
-            plan.
-        }*/
 
         public static string planesEnDiferenteEquipo(PlanSum planSum)
         {
@@ -434,7 +413,8 @@ namespace CalcIndep_Carpeta
             if (campo.ControlPoints.Count > 2)
             {
                 float[] valores = new float[campo.ControlPoints.Count()];
-                for (int i = 0; i < 60; i++)
+                int cantidadLaminas = campo.ControlPoints[0].LeafPositions.GetLength(1);
+                for (int i = 0; i < cantidadLaminas; i++)
                 {
                     for (int j = 0; j < 2; j++)
                     {
@@ -691,7 +671,7 @@ namespace CalcIndep_Carpeta
                 {
                     return true;
                 }
-                else if (plan.Beams.First().MLCPlanType == MLCPlanType.VMAT && plan.UniqueFractionation.PrescribedDosePerFraction.Dose > 390) //es VMAt y el origen es dicom y la dosis prescripta es >390cGy
+                else if (plan.Beams.First().MLCPlanType == MLCPlanType.VMAT && plan.GetPrescribedDosePerFraction().Dose > 390) //es VMAt y el origen es dicom y la dosis prescripta es >390cGy
                 {
                     if (plan.StructureSet.Structures.Any(s => s.Id.Contains("Brain")) || plan.StructureSet.Structures.Any(s => s.Id.Contains("Cerebro"))) //hay alguna estructura que contiene Brain o cerebro
                     {

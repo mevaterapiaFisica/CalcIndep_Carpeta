@@ -31,13 +31,11 @@ namespace CalcIndep_Carpeta
             }
             else if (TieneAccesoAGoogle())
             {
-                //MessageBox.Show("Tiene acceso a google");
                 SubirADrive(textoAInsertar, Equipo.HojaRefToIso);
             }
             else
             {
                 GuardarEnArchivoLocal(textoAInsertar, Equipo.HojaRefToIso);
-                //MessageBox.Show("No tiene acceso a google");
             }
         }
 
@@ -49,13 +47,6 @@ namespace CalcIndep_Carpeta
             {
                 return true;
             }
-
-            // 2. Verificar si existe la variable CLIENTNAME (solo existe en sesiones remotas)
-            /*string clientName = Environment.GetEnvironmentVariable("CLIENTNAME");
-            if (!string.IsNullOrEmpty(clientName))
-            {
-                return true;
-            }*/
 
             return false;
         }
@@ -70,16 +61,11 @@ namespace CalcIndep_Carpeta
 
                 if (addresslist.Length > 0)
                 {
-                    //MessageBox.Show("AddressList > 0");
                     // Opcional: Intentar una conexión rápida por el puerto 443 (HTTPS)
                     using (var client = new TcpClient())
                     {
                         var result = client.BeginConnect("sheets.googleapis.com", 443, null, null);
                         bool success = result.AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(2)); // Timeout de 2 seg
-                        /*if (success)
-                        {
-                            MessageBox.Show("Conexion success");
-                        }*/
                         return success;
                     }
                 }
@@ -107,15 +93,6 @@ namespace CalcIndep_Carpeta
 
         public static void SubirADrive(List<object> textoAInsertar, string Equipo)
         {
-            // Verifica la conectividad
-            /*Ping p1 = new Ping();
-            PingReply PR = p1.Send("drive.google.com");
-            if (!PR.Status.ToString().Equals("Success"))
-            {
-                MessageBox.Show("No se puede conectar con Google Drive\nReintentar en un rato");
-                return;
-            }*/
-
             UserCredential credential;
 
             // Define las rutas base
@@ -136,12 +113,13 @@ namespace CalcIndep_Carpeta
             // Carga las credenciales
             using (var stream = new FileStream(credentialsFile, FileMode.Open, FileAccess.Read))
             {
-                credential = GoogleWebAuthorizationBroker.AuthorizeAsync(
-                    GoogleClientSecrets.FromStream(stream).Secrets,
+                var secrets = GoogleClientSecrets.FromStream(stream).Secrets;
+                credential = Task.Run(() => GoogleWebAuthorizationBroker.AuthorizeAsync(
+                    secrets,
                     Scopes,
                     "user",
                     CancellationToken.None,
-                    new FileDataStore(tokenPath, true)).Result;
+                    new FileDataStore(tokenPath, true))).GetAwaiter().GetResult();
             }
 
             // Crea el servicio de Google Sheets API

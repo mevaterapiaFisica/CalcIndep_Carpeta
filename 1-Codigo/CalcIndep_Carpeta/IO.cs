@@ -24,7 +24,6 @@ namespace CalcIndep_Carpeta
                 Directory.CreateDirectory(pathDirectorio);
             }
             string aux = planId.Replace(':','_').Replace('\\','_').Replace('/','_') + " (" + cursoId + ")";
-            aux.Replace('\\', '-');
             if (!Directory.Exists(pathDirectorio + @"\" + aux))
             {
                 Directory.CreateDirectory(pathDirectorio + @"\" + aux);
@@ -46,7 +45,6 @@ namespace CalcIndep_Carpeta
                 Directory.CreateDirectory(pathDirectorio);
             }
             string aux = planId.Replace(':', '_').Replace('\\', '_').Replace('/', '_') + " (" + cursoId + ")";
-            aux.Replace('\\', '-');
             if (!Directory.Exists(pathDirectorio + @"\" + aux))
             {
                 Directory.CreateDirectory(pathDirectorio + @"\" + aux);
@@ -80,19 +78,22 @@ namespace CalcIndep_Carpeta
             }
         }
 
-        public static void moverArchivo(string pathOrigen, string pathDestino)
+        public static bool moverArchivo(string pathOrigen, string pathDestino)
         {
             if (!File.Exists(pathOrigen))
             {
                 MessageBox.Show("No se encuentra el archivo dcm en origen");
+                return false;
             }
             else if (File.Exists(pathDestino))
             {
                 MessageBox.Show("El archivo dcm ya existe en destino");
+                return false;
             }
             else
             {
                 File.Move(pathOrigen, pathDestino);
+                return true;
             }
         }	 
     }

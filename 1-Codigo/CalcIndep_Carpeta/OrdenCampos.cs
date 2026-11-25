@@ -99,7 +99,7 @@ namespace CalcIndep_Carpeta
                 crearPPF.escribirPPFcompleto(paciente, plan, extraerLista());
                 //if (plan.Beams.First().TreatmentUnit.Id== "6EX Viamonte" && Dcm.moverDCM(paciente,plan))
                 Equipo equipo = Equipo.seleccionarEquipo(plan);
-                if (equipo.EsDicomRT && equipo.Centro!="Quilmes" && plan.ApprovalStatus == PlanSetupApprovalStatus.TreatmentApproved)
+                if (equipo.EsDicomRT && equipo.PathDICOM!= "null" && equipo.Centro!="Quilmes" && plan.ApprovalStatus == PlanSetupApprovalStatus.TreatmentApproved)
                 {
                     string aux = Dcm.moverDCMEquipo(paciente, plan, esPlanSuma);
                     if (aux != "")
@@ -107,31 +107,6 @@ namespace CalcIndep_Carpeta
                         texto += aux;
                     }
                 }
-                /*else if ((plan.Beams.First().TreatmentUnit.Id == "D-2300CD" || plan.Beams.First().TreatmentUnit.Id == "Equipo1"))
-                {
-                    string equipoOrigen = "Equipo 1";
-                    if (plan.Beams.First().TreatmentUnit.Id == "D-2300CD")
-                    {
-                        equipoOrigen = "Equipo 4";
-                    }
-                    if (Dcm.obtenerDCM(paciente, plan) != "No se encontró coincidencia")
-                    {
-                        if ((plan.Beams.First().ControlPoints.Count() > 30 && plan.Beams.First().MLCPlanType == MLCPlanType.DoseDynamic) || plan.Beams.First().MLCPlanType == MLCPlanType.VMAT)
-                        {
-
-                        }
-                        else
-                        {
-                            MoverAEquipo moverAEquipo = new MoverAEquipo(plan.Beams.Any(b => b.EnergyModeDisplayName == "10X"));
-                            moverAEquipo.ShowDialog();
-                            string aux = Dcm.moverDCMEquipo(paciente, plan, esPlanSuma, true, equipoOrigen, moverAEquipo.equipoAEnviar);
-                            if (aux != "")
-                            {
-                                texto += aux;
-                            }
-                        }
-                    }
-                }*/
                 else if (plan.Beams.First().TreatmentUnit.Id == "EQ2_iX_827" && plan.ApprovalStatus == PlanSetupApprovalStatus.TreatmentApproved)
                 {
                     string aux = Dcm.MoverDCMQuilmes(paciente, plan, esPlanSuma);
@@ -152,9 +127,9 @@ namespace CalcIndep_Carpeta
                 }
                 MessageBox.Show(texto);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                MessageBox.Show("Ocurrió un error:\n" + e.ToString());
+                MessageBox.Show("Ocurrió un error:\n" + ex.ToString());
                 throw;
 
             }

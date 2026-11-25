@@ -340,7 +340,7 @@ namespace CalcIndep_Carpeta
 
         private void calculoIndependiente(PlanSetup plan)
         {
-            PlannedFractions = (int)plan.UniqueFractionation.NumberOfFractions;
+            PlannedFractions = (int)plan.GetNumberOfFractions();
             List<ReporteCI.CampoCI> camposCI = new List<ReporteCI.CampoCI>();
             int campoNumero = 1;
             int numeroCampos = plan.Beams.Where(b => b.IsSetupField == false && b.Technique.Id.Equals("STATIC")).Count();
