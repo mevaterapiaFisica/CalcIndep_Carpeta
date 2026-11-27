@@ -1,0 +1,41 @@
+CalcIndep Carpeta:
+1. Revisar Insumos\CalcIndepResumenTecnico.md. Releer código e incorporar tipo de ejecucion via dll (script que se corre desde Eclipse). Este flujo es el que se utiliza realmente (el otro es principalmente para debug)
+
+Luego:
+Objetivo: Actualizar programa con foco en:
+- Mejorar el código (bugs, código muerto, duplicado o mejorable, código inseguro, etc. Usar /ponytail )
+- Aumentar en lo posible la automatización
+- Actualizar el diseño de UI (Winforms a WPF + rediseño)
+
+Acerca del funcionamiento actual del programa:
+El programa cuenta con los diferentes modulos para extraer la informacion requerida para lo que se define en Mevaterapia como Armado de Carpeta. Las etapas son en general independientes entre sí y implican cálculos o extraccion de información del plan para envío a soportes nuevos (la información que se puede se extrae via ESAPI, complementando con extraccion manual). Dependiendo de la técnica de tratamiento, del equipo y de la sede, se aplican diferentes etapas y de diferente modo. Un resumen de las etapas y cuando se aplican:
+- Calculo independiente: Cálculo independiente de dosis por campo. Se aplica para todos los equipos y sedes para tratamiento 3DC de fotones. Obs: Para electrones se utiliza otro programa (en matlab) porque via ESAPI no se puede obtener el contorno del bloque de conformacion de electrones
+- Extraccion de archivos Dicom: Actualmente se realiza manualmente a una carpeta designada. Para todos los tratamientos, solo para equipos que trabajan con modalidad DicomRT (no operan por ARIA). También se extraen dicoms para pacientes de radiocirugía y SBRT hacia Exactrac (plataforma externa que se conecta con el acelerador) y para pacientes de Equipo 3 de a SGRT 
+
+- Generar PPF: Extraccion de info del plan y generacion de un archivo de texto para cargar en sistema de gestion de pacientes externo (Sitramed). Para todas las técnicas, todos los equipos y todas las sedes. Para equipos que trabajan con modalidad DicomRT si el plan está en estado TreatmentApproval y además el dicom fue exportado en esta etapa los dicom se renombran y se envian en carpeta a la ruta indicada.
+- Obtención de imágenes para "Guardar imágenes" y para "Crear Informe": Este paso se realiza de forma semimanual realizando capturas de región de pantalla con Greenshot que se guardan automáticamente en carpeta \\ARIAMEVADB-SVR\va_data$\Calculo Independiente\Imagenes. De ahí la toman como insumo esos dos módulos
+- Guardar imágenes: Se buscan imágenes que se hayan obtenido con Greenshot del paciente y se suman las imágenes de referencia de los campos (a la que se le dibuja la reticula y el campo de tratamiento) y se exportan a una carpeta específica para su utilizacion en el equipo. Se hace para tratamientos 3D (fotones y electrones) e IMRT en algunos equipos
+
+- Generar informe: Se buscan 3 imágenes (un corte axial, uno sagital y uno coronal en general en el centro de un PTV con curvas de isodosis representativas del plan de tratamiento) y se agregan a un template de informe que se termina escribiendo como pdf
+
+- Otras tareas que se realizan de forma manual:
+       - Impresion de report de Eclipse
+	   - Carga de archivo PPF y de informe en sitramed
+	   
+- Software que sirve como insumo:
+       - Calculo independiente de electrones: \\fisica0\centro_de_datos2018\000_Centro de Datos 2021\12-Software propio\2-En uso clínico\UMindep_PPF_Patmove\1a-Meva central\1-Codigo
+	   - Herramienta nueva para extraccion de dicom (Dicom Extract): "\\fisica0\centro_de_datos2018\000_Centro de Datos 2021\12-Software propio\1-En desarrollo\DicomExtract\DicomExport.Core\README.md"
+	   
+- Algunas ideas para analizar:
+	- Extraccion de dicoms automaticos con Dicom Extract. Ya funciona para RP, RD, RS, y RI con exportacion a archivo. No está probado a Dicom Storage (para exactrac y Luna)
+	- Generacion automática de imágenes para Crear informe en vez de extracción
+	- Impresión automática de report Eclipse (implicaría automatización de UI de Eclipse?)
+	- Carga automática en sitramed de PPF e informe (ver "C:\Pablo\Meva.Rt\SITRAMED_SCRAPING.md")
+	
+- Como me imagino el nuevo funcionamiento:
+    1. Selección de flujo de trabajo (por ejemplo 3DC a equipo con DicomRT, SBRT, IMRT en equipo con ARIA, etc). Una vez estemos en esa etapa definimos todos los flujos y las etapas de cada flujo
+	2. Ejecución de los módulos correspondientes (de forma automática en los casos que se pueda o guíada en los casos que requiera asistencia del profesional)
+	
+Estudiá la documentación, el código y generá un plan paso a paso. 
+
+

@@ -1,0 +1,61 @@
+using System;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using CalcIndep.Core;
+using VMS.TPS.Common.Model.API;
+
+namespace CalcIndep.Plugin
+{
+    // Esqueleto de la ventana: datos del plan, técnica detectada (editable) y flujo propuesto.
+    // ponytail: armada en código, sin XAML, para no depender de resources BAML dentro de Eclipse; pasar a XAML si la carga real lo permite.
+    public class Ventana : Window
+    {
+        readonly PlanInfo info;
+        readonly Equipo equipo;
+        readonly ComboBox cbTecnica = new ComboBox { Margin = new Thickness(0, 4, 0, 4) };
+        readonly CheckBox chkLuna = new CheckBox { Content = "Enviar a Luna (SGRT)", Margin = new Thickness(0, 2, 0, 2) };
+        readonly CheckBox chkIgrt = new CheckBox { Content = "IGRT (selección manual)", Margin = new Thickness(0, 2, 0, 2) };
+        readonly DataGrid grilla = new DataGrid { AutoGenerateColumns = true, IsReadOnly = true, Margin = new Thickness(0, 6, 0, 6) };
+
+        public Ventana(Patient paciente, PlanSetup plan)
+        {
+            info = LectorPlan.Leer(plan);
+            equipo = Equipos.Buscar(info.EquipoId);
+            Title = "Armado de carpeta (versión nueva, esqueleto)";
+            Width = 640; Height = 560;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+            var panel = new StackPanel { Margin = new Thickness(12) };
+            panel.Children.Add(new TextBlock { Text = $"{paciente.LastName}, {paciente.FirstName}  ({paciente.Id})", FontWeight = FontWeights.Bold });
+            panel.Children.Add(new TextBlock { Text = $"Plan {info.PlanId} · estado {info.Estado} · {info.CamposTratamiento} campos" });
+            panel.Children.Add(new TextBlock { Text = equipo != null ? $"Equipo {equipo.Nombre} ({equipo.Centro})" : $"Equipo '{info.EquipoId}' no está en la tabla de equipos" });
+
+            var ci = LectorPlan.CandidatosCI(plan);
+            panel.Children.Add(new TextBlock { Text = "Plan CI en el curso: " + (ci.Count == 0 ? "ninguno" : string.Join(", ", ci.Select(p => p.Id))) });
+
+            cbTecnica.ItemsSource = Enum.GetValues(typeof(Tecnica));
+            cbTecnica.SelectedItem = DetectorTecnica.Detectar(info);
+            cbTecnica.SelectionChanged += (s, e) => Refrescar();
+            panel.Children.Add(new TextBlock { Text = "Técnica (detectada, editable):", Margin = new Thickness(0, 8, 0, 0) });
+            panel.Children.Add(cbTecnica);
+
+            if (equipo != null && equipo.Luna) { chkLuna.Click += (s, e) => Refrescar(); panel.Children.Add(chkLuna); }
+            if (equipo != null && equipo.Igrt) { chkIgrt.Click += (s, e) => Refrescar(); panel.Children.Add(chkIgrt); }
+
+            panel.Children.Add(grilla);
+            var cerrar = new Button { Content = "Cerrar", Width = 90, HorizontalAlignment = HorizontalAlignment.Right };
+            cerrar.Click += (s, e) => Close();
+            panel.Children.Add(cerrar);
+            Content = panel;
+            Refrescar();
+        }
+
+        void Refrescar()
+        {
+            var t = (Tecnica)cbTecnica.SelectedItem;
+            grilla.ItemsSource = Flujo.Proponer(t, equipo, info.Estado, DetectorTecnica.EsMama(info),
+                chkLuna.IsChecked == true, chkIgrt.IsChecked == true);
+        }
+    }
+}

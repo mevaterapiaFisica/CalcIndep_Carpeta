@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- DLL plugin ESAPI. Una sola DLL (Core se compila adentro: sin dependencias que Eclipse deba resolver).
+       Versión de Eclipse: msbuild -p:EclipseVersion=13_6 | 15_6 | 18_2 -->
+  <PropertyGroup>
+    <EclipseVersion Condition="'$(EclipseVersion)' == ''">13_6</EclipseVersion>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AssemblyName>CalcIndepNuevo.esapi</AssemblyName>
+    <RootNamespace>CalcIndep.Plugin</RootNamespace>
+    <DefineConstants>$(DefineConstants);ECLIPSE$(EclipseVersion)</DefineConstants>
+    <OutputPath>bin\Eclipse$(EclipseVersion)\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <IntermediateOutputPath>obj\$(EclipseVersion)\$(Configuration)\</IntermediateOutputPath>
+    <EsapiDir>$(EclipseVersion.Replace('_','.'))</EsapiDir>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Core\*.cs" Link="Core\%(Filename)%(Extension)" />
+    <Reference Include="VMS.TPS.Common.Model.API"><HintPath>..\..\CalcIndep_Carpeta\lib\ESAPI\$(EsapiDir)\VMS.TPS.Common.Model.API.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VMS.TPS.Common.Model.Types"><HintPath>..\..\CalcIndep_Carpeta\lib\ESAPI\$(EsapiDir)\VMS.TPS.Common.Model.Types.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>
