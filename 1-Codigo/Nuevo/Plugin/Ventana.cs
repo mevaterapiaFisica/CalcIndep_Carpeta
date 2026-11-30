@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,6 +12,8 @@ namespace CalcIndep.Plugin
     // ponytail: armada en código, sin XAML, para no depender de resources BAML dentro de Eclipse; pasar a XAML si la carga real lo permite.
     public class Ventana : Window
     {
+        readonly Patient paciente;
+        readonly PlanSetup plan;
         readonly PlanInfo info;
         readonly Equipo equipo;
         readonly ComboBox cbTecnica = new ComboBox { Margin = new Thickness(0, 4, 0, 4) };
@@ -22,6 +25,8 @@ namespace CalcIndep.Plugin
 
         public Ventana(Patient paciente, PlanSetup plan)
         {
+            this.paciente = paciente;
+            this.plan = plan;
             info = LectorPlan.Leer(plan);
             equipo = Equipos.Buscar(info.EquipoId);
             Title = "Armado de carpeta (versión nueva, esqueleto)";
@@ -51,6 +56,9 @@ namespace CalcIndep.Plugin
             catch (Exception ex) { txtChequeos.Text = "Error en chequeos: " + ex; }
             if (txtChequeos.Text.Length == 0) txtChequeos.Text = "Sin observaciones.";
             panel.Children.Add(txtChequeos);
+            btnPpf = new Button { Content = "Generar PPF...", Width = 120, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
+            btnPpf.Click += (s, e) => GenerarPpf();
+            panel.Children.Add(btnPpf);
             var cerrar = new Button { Content = "Cerrar", Width = 90, HorizontalAlignment = HorizontalAlignment.Right };
             cerrar.Click += (s, e) => Close();
             panel.Children.Add(cerrar);
@@ -58,11 +66,30 @@ namespace CalcIndep.Plugin
             Refrescar();
         }
 
+        Button btnPpf;
+
         void Refrescar()
         {
             var t = (Tecnica)cbTecnica.SelectedItem;
-            grilla.ItemsSource = Flujo.Proponer(t, equipo, info.Estado, DetectorTecnica.EsMama(info),
+            var flujo = Flujo.Proponer(t, equipo, info.Estado, DetectorTecnica.EsMama(info),
                 chkLuna.IsChecked == true, chkIgrt.IsChecked == true);
+            grilla.ItemsSource = flujo;
+            if (btnPpf != null) btnPpf.IsEnabled = flujo.Single(e => e.Etapa == Etapa.Ppf).Habilitada && equipo != null;
+        }
+
+        void GenerarPpf()
+        {
+            try
+            {
+                var orden = new OrdenCamposVentana(plan) { Owner = this };
+                if (orden.ShowDialog() != true) return;
+                string carpeta = CalcIndep_Carpeta.IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id,
+                    plan.Course.Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
+                string archivo = Path.Combine(carpeta, paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id + ".PPF");
+                File.WriteAllLines(archivo, CalcIndep_Carpeta.crearPPF.ppfCompleto(paciente, plan, orden.Orden));
+                MessageBox.Show("Se creó el archivo PPF:\n" + archivo, Title);
+            }
+            catch (Exception ex) { MessageBox.Show("No se pudo crear el PPF:\n" + ex, Title); }
         }
     }
 }

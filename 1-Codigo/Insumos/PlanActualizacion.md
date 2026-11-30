@@ -189,7 +189,7 @@ Orden por riesgo/valor:
    actualizada, con más equipos) queda aparte. Se reutiliza `Chequeos.cs` actual tal cual (mismo fuente enlazado desde
    `Nuevo/Plugin`, una sola copia) y se muestra en la ventana nueva. Más adelante, con el resto funcionando: comparar ambos
    conjuntos y traer algunos automáticos; ahí corregir dose rate y mover umbrales a config.
-2. **PPF**: mismo formato byte a byte (comparar con salida actual y con la de UMindep), con fixes de Fase 0.
+2. **PPF** (2026-11-30: botón "Generar PPF" en la ventana nueva, con orden de campos WPF; usa `crearPPF.ppfCompleto` compartido; falta probar en Eclipse y comparar archivo contra el del programa actual): mismo formato byte a byte (comparar con salida actual y con la de UMindep), con fixes de Fase 0.
 3. **Corrimientos**: numeración de isos corregida; orientación de paciente en **un solo lugar**; Google Sheets con
    credenciales en carpeta restringida (o cuenta de servicio), sin nombre del paciente si el equipo no lo necesita;
    fallback CSV (Citrix/sin red) igual que hoy.

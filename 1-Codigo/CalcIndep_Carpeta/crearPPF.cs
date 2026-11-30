@@ -12,6 +12,12 @@ namespace CalcIndep_Carpeta
 {
     public static partial class crearPPF
     {
+#if NUEVO
+        static string RutaPrograma { get { return @"\\ARIAMEVADB-SVR\va_data$\Calculo Independiente"; } }
+#else
+        static string RutaPrograma { get { return Properties.Settings.Default.PathPrograma; } }
+#endif
+
         public static List<string> escribirHeader(Patient paciente, PlanSetup plan)
         {
             int numCampos = 0;
@@ -29,7 +35,7 @@ namespace CalcIndep_Carpeta
             }
             
             List<string> header = new List<string>();
-            header = File.ReadAllLines(Properties.Settings.Default.PathPrograma + @"\" + "PPFheader.txt").ToList();
+            header = File.ReadAllLines(RutaPrograma + @"\" + "PPFheader.txt").ToList();
             header[5] += numCampos.ToString();
             header[6] += Math.Round(plan.GetPrescribedDosePerFraction().Dose, 0).ToString();
             header[7] += "100.0";
@@ -138,12 +144,14 @@ namespace CalcIndep_Carpeta
             return campoPPF;
         }
 
+#if !NUEVO // el plugin nuevo escribe el archivo con su propio flujo (usa IO/crearInforme del programa actual)
         public static void escribirPPFcompleto(Patient paciente, PlanSetup plan,List<Beam> camposOrdenados)
         {
             string nombreMasID = paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id;
             string pathDirectorio = IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, crearInforme.Curso(paciente, plan).Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
             File.WriteAllLines(pathDirectorio + @"\" + nombreMasID + ".PPF", ppfCompleto(paciente, plan, camposOrdenados));
         }
+#endif
 
         // Contenido completo del PPF (sin escribir a disco); lo usa tambien el minado (PlanSnapshot).
         public static List<string> ppfCompleto(Patient paciente, PlanSetup plan, IEnumerable<Beam> camposOrdenados)

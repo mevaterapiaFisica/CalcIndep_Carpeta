@@ -12,7 +12,7 @@
     <Prefer32Bit>false</Prefer32Bit>
     <AssemblyName>CalcIndepNuevo.esapi</AssemblyName>
     <RootNamespace>CalcIndep.Plugin</RootNamespace>
-    <DefineConstants>$(DefineConstants);ECLIPSE$(EclipseVersion)</DefineConstants>
+    <DefineConstants>$(DefineConstants);NUEVO;ECLIPSE$(EclipseVersion)</DefineConstants>
     <OutputPath>bin\Eclipse$(EclipseVersion)\$(Configuration)\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <IntermediateOutputPath>obj\$(EclipseVersion)\$(Configuration)\</IntermediateOutputPath>
@@ -25,6 +25,8 @@
     <!-- Chequeos de armado: mismo fuente que el programa actual (una sola copia). Se migra al Core cuando se decida revisar las reglas. -->
     <Compile Include="..\..\CalcIndep_Carpeta\Chequeos.cs" Link="Legacy\Chequeos.cs" />
     <Compile Include="..\..\CalcIndep_Carpeta\EsapiCompat.cs" Link="Legacy\EsapiCompat.cs" />
+    <Compile Include="..\..\CalcIndep_Carpeta\crearPPF.cs" Link="Legacy\crearPPF.cs" />
+    <Compile Include="..\..\CalcIndep_Carpeta\IO.cs" Link="Legacy\IO.cs" />
     <Compile Include="..\..\CalcIndep_Carpeta\crearPPF.Orientacion.cs" Link="Legacy\crearPPF.Orientacion.cs" />
     <Compile Include="..\..\CalcIndep_Carpeta\Equipo.cs" Link="Legacy\Equipo.cs" />
     <Compile Include="..\..\CalcIndep_Carpeta\Haz.cs" Link="Legacy\Haz.cs" />

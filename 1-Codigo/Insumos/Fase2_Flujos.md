@@ -99,7 +99,7 @@ Me parece bien
 - Quilmes, TSET y TBI quedan **fuera** del flujo por ahora (TSET: flujo aparte sin tomo, DICOM generado desde MATLAB).
 - IGRT no se autodetecta: opción manual (solo en algunos equipos).
 - CI no rechazado: solo avisa (no bloquea). Report nativo de Eclipse: obligatorio (queda en el checklist manual).
-- DICOM: exportar siempre en equipos DicomRT, con DicomExtract, a carpetas nuevas `\ARIAMEVADB-SVRa_data$\Pacientes\DicomRT\<equipo>`.
+- DICOM: exportar siempre en equipos DicomRT, con DicomExtract, a carpetas nuevas `\\ARIAMEVADB-SVR\va_data$\Pacientes\DicomRT\<equipo>`.
 - Exactrac (Eq4): CT + RS + RP. Luna (SGRT): RS + RP. Los destinos `PROXY` y `LUNA3D` los configura el usuario en el Daemon.
 - Imágenes del informe: siempre las mismas 3, centradas en `PTV_High` si hay varios PTV. Tipo de tratamiento: se pre-detecta y se confirma.
 - Corrimientos: se necesitan todas las columnas (nombre, ID, plan, desplazamientos). Equipos sin corrimientos (Eq1, Eq3, Eq4): correcto. San Justo y Viamonte Eq1 con `.txt`: provisorio.
