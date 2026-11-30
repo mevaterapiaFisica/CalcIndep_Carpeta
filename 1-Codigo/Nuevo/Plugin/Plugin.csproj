@@ -5,6 +5,7 @@
     <EclipseVersion Condition="'$(EclipseVersion)' == ''">13_6</EclipseVersion>
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <LangVersion>latest</LangVersion>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
@@ -21,6 +22,12 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Core\*.cs" Link="Core\%(Filename)%(Extension)" />
+    <!-- Chequeos de armado: mismo fuente que el programa actual (una sola copia). Se migra al Core cuando se decida revisar las reglas. -->
+    <Compile Include="..\..\CalcIndep_Carpeta\Chequeos.cs" Link="Legacy\Chequeos.cs" />
+    <Compile Include="..\..\CalcIndep_Carpeta\EsapiCompat.cs" Link="Legacy\EsapiCompat.cs" />
+    <Compile Include="..\..\CalcIndep_Carpeta\crearPPF.Orientacion.cs" Link="Legacy\crearPPF.Orientacion.cs" />
+    <Compile Include="..\..\CalcIndep_Carpeta\Equipo.cs" Link="Legacy\Equipo.cs" />
+    <Compile Include="..\..\CalcIndep_Carpeta\Haz.cs" Link="Legacy\Haz.cs" />
     <Reference Include="VMS.TPS.Common.Model.API"><HintPath>..\..\CalcIndep_Carpeta\lib\ESAPI\$(EsapiDir)\VMS.TPS.Common.Model.API.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VMS.TPS.Common.Model.Types"><HintPath>..\..\CalcIndep_Carpeta\lib\ESAPI\$(EsapiDir)\VMS.TPS.Common.Model.Types.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>

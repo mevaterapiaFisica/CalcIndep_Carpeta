@@ -18,12 +18,14 @@ namespace CalcIndep.Plugin
         readonly CheckBox chkIgrt = new CheckBox { Content = "IGRT (selección manual)", Margin = new Thickness(0, 2, 0, 2) };
         readonly DataGrid grilla = new DataGrid { AutoGenerateColumns = true, IsReadOnly = true, Margin = new Thickness(0, 6, 0, 6) };
 
+        readonly TextBox txtChequeos = new TextBox { IsReadOnly = true, Height = 110, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+
         public Ventana(Patient paciente, PlanSetup plan)
         {
             info = LectorPlan.Leer(plan);
             equipo = Equipos.Buscar(info.EquipoId);
             Title = "Armado de carpeta (versión nueva, esqueleto)";
-            Width = 640; Height = 560;
+            Width = 640; Height = 700;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
             var panel = new StackPanel { Margin = new Thickness(12) };
@@ -44,6 +46,11 @@ namespace CalcIndep.Plugin
             if (equipo != null && equipo.Igrt) { chkIgrt.Click += (s, e) => Refrescar(); panel.Children.Add(chkIgrt); }
 
             panel.Children.Add(grilla);
+            panel.Children.Add(new TextBlock { Text = "Chequeos:", FontWeight = FontWeights.Bold });
+            try { txtChequeos.Text = CalcIndep_Carpeta.Chequeos.chequeos(plan, false).Trim(); }
+            catch (Exception ex) { txtChequeos.Text = "Error en chequeos: " + ex; }
+            if (txtChequeos.Text.Length == 0) txtChequeos.Text = "Sin observaciones.";
+            panel.Children.Add(txtChequeos);
             var cerrar = new Button { Content = "Cerrar", Width = 90, HorizontalAlignment = HorizontalAlignment.Right };
             cerrar.Click += (s, e) => Close();
             panel.Children.Add(cerrar);

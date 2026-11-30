@@ -10,7 +10,7 @@ using VMS.TPS.Common.Model;
 
 namespace CalcIndep_Carpeta
 {
-    public static class crearPPF
+    public static partial class crearPPF
     {
         public static List<string> escribirHeader(Patient paciente, PlanSetup plan)
         {
@@ -206,22 +206,6 @@ namespace CalcIndep_Carpeta
             return -1;
         }
 
-        public static double IECaVarian(double valorIEC, bool esIEC)
-        {
-            if (esIEC)
-            {
-                return valorIEC;
-            }
-            if (valorIEC <= 180)
-            {
-                return 180 - valorIEC;
-            }
-            else
-            {
-                return 540 - valorIEC;
-            }
-        }
-
         public static string equipoSitra(PlanSetup plan)
         {
             Beam campo = plan.Beams.Where(b => !b.IsSetupField).First();
@@ -243,11 +227,6 @@ namespace CalcIndep_Carpeta
             return equipoSitra;
 
         }
-        public static bool EquipoEsIEC(Beam campo)
-        {
-            return Equipo.seleccionarEquipo(campo.TreatmentUnit.Id).EsNormaIEC;
-        }
-
         public static VVector restaVectores(VVector v1, VVector v2)
         {
             VVector resta = new VVector();

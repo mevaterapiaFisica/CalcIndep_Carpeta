@@ -273,6 +273,7 @@
     <Compile Include="crearInforme.cs" />
     <Compile Include="crearPatMove.cs" />
     <Compile Include="crearPPF.cs" />
+    <Compile Include="crearPPF.Orientacion.cs" />
     <Compile Include="DatosPlanSuma.cs">
       <SubType>Form</SubType>
     </Compile>

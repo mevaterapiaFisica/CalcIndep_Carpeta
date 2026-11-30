@@ -185,7 +185,10 @@ Detalle original:
 
 ### Fase 4 — Portar módulos a Core (uno por vez, cada uno con su test contra el set de referencia)
 Orden por riesgo/valor:
-1. **Chequeos**: reglas como lista de funciones `PlanInfo → mensaje?`; umbrales en config; corregir dose rate.
+1. **Chequeos** (decisión 2026-11-30): NO se migran ni amplían ahora. El Proyecto Chequeos (instancia posterior, más exhaustiva y
+   actualizada, con más equipos) queda aparte. Se reutiliza `Chequeos.cs` actual tal cual (mismo fuente enlazado desde
+   `Nuevo/Plugin`, una sola copia) y se muestra en la ventana nueva. Más adelante, con el resto funcionando: comparar ambos
+   conjuntos y traer algunos automáticos; ahí corregir dose rate y mover umbrales a config.
 2. **PPF**: mismo formato byte a byte (comparar con salida actual y con la de UMindep), con fixes de Fase 0.
 3. **Corrimientos**: numeración de isos corregida; orientación de paciente en **un solo lugar**; Google Sheets con
    credenciales en carpeta restringida (o cuenta de servicio), sin nombre del paciente si el equipo no lo necesita;
