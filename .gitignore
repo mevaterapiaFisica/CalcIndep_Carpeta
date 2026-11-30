@@ -1,3 +1,10 @@
 # Credenciales Google (no versionar)
 credentials.json
 token.json
+
+# Datos de pacientes en Insumos (capturas, PPF, _CI.txt): no versionar
+1-Codigo/Insumos/**/*.png
+1-Codigo/Insumos/**/*.PPF
+1-Codigo/Insumos/**/*.ppf
+1-Codigo/Insumos/**/*_CI.txt
+1-Codigo/Insumos/**/Thumbs.db
