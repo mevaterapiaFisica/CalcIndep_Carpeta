@@ -190,7 +190,7 @@ Orden por riesgo/valor:
    `Nuevo/Plugin`, una sola copia) y se muestra en la ventana nueva. Más adelante, con el resto funcionando: comparar ambos
    conjuntos y traer algunos automáticos; ahí corregir dose rate y mover umbrales a config.
 2. **PPF** (2026-11-30: botón "Generar PPF" en la ventana nueva, con orden de campos WPF; usa `crearPPF.ppfCompleto` compartido; probado en Eclipse 13.6: PPF idéntico byte a byte al del programa actual en un plan 3DC): mismo formato byte a byte (comparar con salida actual y con la de UMindep), con fixes de Fase 0.
-3. **Corrimientos** (2026-11-30: `Core/Corrimientos.cs` + botón en la ventana nueva con confirmación; falta probar en Eclipse; PatMove .PATMOVE legacy no se porta, no se usa): numeración de isos corregida; orientación de paciente en **un solo lugar**; Google Sheets con
+3. **Corrimientos** (2026-11-30: `Core/Corrimientos.cs` + botón en la ventana nueva con confirmación; probado en Eclipse 13.6 (1 iso, 2 isos con el primero en ref, FFS): iguales al programa viejo; PatMove .PATMOVE legacy no se porta, no se usa): numeración de isos corregida; orientación de paciente en **un solo lugar**; Google Sheets con
    credenciales en carpeta restringida (o cuenta de servicio), sin nombre del paciente si el equipo no lo necesita;
    fallback CSV (Citrix/sin red) igual que hoy.
 4. **CI fotones**: tablas a archivos de datos; un solo método de cálculo para todas las energías; corregir SRS,
