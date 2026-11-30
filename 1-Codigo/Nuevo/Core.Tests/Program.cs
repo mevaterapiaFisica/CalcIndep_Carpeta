@@ -46,6 +46,19 @@ static class Program
         Esperar(Flujo.Proponer(Tecnica.Static3DC, Equipos.Buscar("SJ1HY"), EstadoPlan.TreatmentApproved, false, igrt: true)
             .Single(e => e.Etapa == Etapa.CalculoIndep).Modo == Modo.NoAplica, "IGRT manual desactiva CI");
 
+        // corrimientos
+        var isos = new[] { new Vec3(0, 0, 0), new Vec3(10, -20, 30.04) };
+        var cs = Corrimientos.Calcular(isos, "HeadFirstSupine");
+        Esperar(cs.Count == 1 && cs[0].NumeroIso == 2, "iso en referencia se omite y el siguiente conserva su número (2)");
+        var ff = Corrimientos.CorregirOrientacion(new Vec3(1, 2, 3), "FeetFirstSupine");
+        Esperar(ff.X == -1 && ff.Y == 2 && ff.Z == -3, "FeetFirstSupine invierte x y z");
+        var hp = Corrimientos.CorregirOrientacion(new Vec3(1, 2, 3), "HeadFirstProne");
+        Esperar(hp.X == -1 && hp.Y == -2 && hp.Z == 3, "HeadFirstProne invierte x e y");
+        var fila = Corrimientos.FilaPlanilla("1-2-3", "perez", "Ana", "Plan1", cs[0], new DateTime(2026, 11, 30));
+        Esperar((string)fila[2] == "Iso 2" && (string)fila[4] == "Left" && (string)fila[6] == "Down" && (string)fila[8] == "Out" && (string)fila[9] == "11/30/2026",
+            "fila de planilla: " + string.Join("|", fila));
+        Esperar(Corrimientos.Texto("p", "a", "", "1", cs[0], DateTime.Now).Any(t => t.Contains("hacia TECHO")), "texto con sentido");
+
         Console.WriteLine(fallas == 0 ? "OK" : fallas + " fallas");
         return fallas;
     }

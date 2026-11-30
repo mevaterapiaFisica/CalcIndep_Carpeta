@@ -59,6 +59,9 @@ namespace CalcIndep.Plugin
             btnPpf = new Button { Content = "Generar PPF...", Width = 120, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
             btnPpf.Click += (s, e) => GenerarPpf();
             panel.Children.Add(btnPpf);
+            btnCorr = new Button { Content = "Corrimientos...", Width = 120, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
+            btnCorr.Click += (s, e) => EtapaCorrimientos.Ejecutar(paciente, plan, this);
+            panel.Children.Add(btnCorr);
             var cerrar = new Button { Content = "Cerrar", Width = 90, HorizontalAlignment = HorizontalAlignment.Right };
             cerrar.Click += (s, e) => Close();
             panel.Children.Add(cerrar);
@@ -66,7 +69,7 @@ namespace CalcIndep.Plugin
             Refrescar();
         }
 
-        Button btnPpf;
+        Button btnPpf, btnCorr;
 
         void Refrescar()
         {
@@ -74,6 +77,7 @@ namespace CalcIndep.Plugin
             var flujo = Flujo.Proponer(t, equipo, info.Estado, DetectorTecnica.EsMama(info),
                 chkLuna.IsChecked == true, chkIgrt.IsChecked == true);
             grilla.ItemsSource = flujo;
+            if (btnCorr != null) btnCorr.IsEnabled = flujo.Single(e => e.Etapa == Etapa.Corrimientos).Modo != Modo.NoAplica && flujo.Single(e => e.Etapa == Etapa.Corrimientos).Habilitada;
             if (btnPpf != null) btnPpf.IsEnabled = flujo.Single(e => e.Etapa == Etapa.Ppf).Habilitada && equipo != null;
         }
 
