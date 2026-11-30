@@ -5,4 +5,7 @@
     <RootNamespace>CalcIndep.Core</RootNamespace>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="CIDatos.txt" LogicalName="CIDatos.txt" />
+  </ItemGroup>
 </Project>

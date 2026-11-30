@@ -21,6 +21,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\Core\CIDatos.txt" LogicalName="CIDatos.txt" />
     <Compile Include="..\Core\*.cs" Link="Core\%(Filename)%(Extension)" />
     <!-- Chequeos de armado: mismo fuente que el programa actual (una sola copia). Se migra al Core cuando se decida revisar las reglas. -->
     <Compile Include="..\..\CalcIndep_Carpeta\Chequeos.cs" Link="Legacy\Chequeos.cs" />

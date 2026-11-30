@@ -59,6 +59,8 @@ static class Program
             "fila de planilla: " + string.Join("|", fila));
         Esperar(Corrimientos.Texto("p", "a", "", "1", cs[0], DateTime.Now).Any(t => t.Contains("hacia TECHO")), "texto con sentido");
 
+        CiRegresion.Correr(Esperar);
+
         Console.WriteLine(fallas == 0 ? "OK" : fallas + " fallas");
         return fallas;
     }
