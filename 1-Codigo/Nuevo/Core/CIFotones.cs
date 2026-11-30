@@ -102,6 +102,14 @@ namespace CalcIndep.Core
         // Devuelve las UM independientes y la posición (x, z) del punto en el sistema del haz (la usa el dibujo del campo).
         public static double Calcular(CIFotonesEntrada e, out double xCalc, out double zCalc)
         {
+            double borde;
+            return Calcular(e, out xCalc, out zCalc, out borde);
+        }
+
+        // distBordeMm: distancia (mm, en el plano del iso) del punto al borde de la apertura (láminas/mordazas); 0 = en el borde o fuera
+        // del campo, 99 = a más de 5 mm. Con el punto en el borde la UM indep cambia mucho con 1 mm de diferencia en la apertura.
+        public static double Calcular(CIFotonesEntrada e, out double xCalc, out double zCalc, out double distBordeMm)
+        {
             Tablas t;
             if (!porEnergia.TryGetValue(e.Energia, out t)) throw new NotSupportedException("Energía sin tablas de CI: " + e.Energia);
             if (t.Oar == null) throw new NotSupportedException("CI de SRS no disponible: falta la tabla de perfiles fuera de eje (OAR) del 6X-SRS.");
@@ -135,7 +143,7 @@ namespace CalcIndep.Core
 
             double tpr = e.Tpr2010;
             var poli = new double[] { 1, tpr, Math.Pow(tpr, 2), Math.Pow(tpr, 3), Math.Pow(tpr, 4), Math.Pow(tpr, 5) };
-            return UmIndep(poli, t, e, X1, X2, Y1, Y2, fieldTr, xc, yc, zc);
+            return UmIndep(poli, t, e, X1, X2, Y1, Y2, fieldTr, xc, yc, zc, out distBordeMm);
         }
 
         // Transmisión acumulada del MLC ponderada por el meterset de cada CP; recorte a la apertura de las mordazas.
@@ -218,7 +226,7 @@ namespace CalcIndep.Core
                     fieldTr[i, j] = stt[fieldTr.GetLength(0) - i - 1] * fieldTr[i, j];
         }
 
-        static double UmIndep(double[] poli, Tablas t, CIFotonesEntrada e, double X1, double X2, double Y1, double Y2, float[,] trMlc, double xCalc, double yCalc, double zCalc)
+        static double UmIndep(double[] poli, Tablas t, CIFotonesEntrada e, double X1, double X2, double Y1, double Y2, float[,] trMlc, double xCalc, double yCalc, double zCalc, out double distBordeMm)
         {
             double prof = DFI + yCalc - e.Dfp;
             double profCm = prof / 10;
@@ -251,6 +259,7 @@ namespace CalcIndep.Core
                     dosisMlc += trMlc[j, i] * (10 * (A * Math.Exp(-a * r / 10) + B * Math.Exp(-b * r / 10)) / r);
                 }
             double fSp = dosisMlc / dosisAbierto;
+            distBordeMm = DistanciaBorde(trMlc, (int)Math.Floor(Y2 - zIso - 0.5), (int)Math.Floor(X1 + xIso - 0.5));
 
             // Corrección fuera de eje, inhomogeneidad y factores de campo
             double rCal = Math.Sqrt(Math.Pow(xCalc, 2) + Math.Pow(zCalc, 2)) * (DFI + prof) / (e.Dfp + prof);
@@ -272,6 +281,22 @@ namespace CalcIndep.Core
             double dr1 = Tmr(prof, magni * tcEq, e.Dmax, t, e.Tpr2010);
             double dr2 = spInd * scInd * fSp * fOar * fInh / Math.Pow(magni, 2);
             return e.DosisCampo / (e.Dose * dr1 * dr2);
+        }
+
+        // El punto cae en la esquina común de 4 píxeles (j0..j0+1, i0..i0+1). Busca el anillo más cercano con estado distinto (abierto/cerrado).
+        static double DistanciaBorde(float[,] tr, int j0, int i0)
+        {
+            float umbral = 0;
+            foreach (float v in tr) if (v > umbral) umbral = v;
+            umbral /= 2;
+            Func<int, int, bool> abierto = (j, i) => j >= 0 && i >= 0 && j < tr.GetLength(0) && i < tr.GetLength(1) && tr[j, i] >= umbral;
+            bool s = abierto(j0, i0);
+            if (abierto(j0 + 1, i0) != s || abierto(j0, i0 + 1) != s || abierto(j0 + 1, i0 + 1) != s) return 0;
+            for (int r = 1; r <= 5; r++)
+                for (int j = j0 - r; j <= j0 + 1 + r; j++)
+                    for (int i = i0 - r; i <= i0 + 1 + r; i++)
+                        if ((j < j0 - r + 1 || j > j0 + r || i < i0 - r + 1 || i > i0 + r) && abierto(j, i) != s) return r;
+            return 99;
         }
 
         static double Tmr(double wed, double tc, double dmax, Tablas t, double tpr2010)

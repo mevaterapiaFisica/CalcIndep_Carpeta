@@ -135,8 +135,8 @@ namespace CalcIndep.Plugin
                     CuniaAngulo = cunia != null ? (double?)cunia.WedgeAngle : null,
                     CuniaDireccion = cunia != null ? cunia.Direction : 0
                 };
-                double x, z;
-                double um = CIFotones.Calcular(e, out x, out z);
+                double x, z, borde;
+                double um = CIFotones.Calcular(e, out x, out z, out borde);
                 if (double.IsNaN(um) || double.IsInfinity(um)) { f.Nota.Text = "resultado no numérico"; return; }
                 double eclipse = b.Meterset.Value;
                 f.UmIndep = um; f.SesgoAbs = eclipse - um; f.SesgoRel = 100 * (eclipse - um) / eclipse;
@@ -146,6 +146,11 @@ namespace CalcIndep.Plugin
                 var color = CIFotones.Clasificar(f.SesgoRel.Value, f.SesgoAbs.Value);
                 var pincel = color == Semaforo.Verde ? Brushes.Green : color == Semaforo.Amarillo ? Brushes.DarkGoldenrod : Brushes.Red;
                 f.Rel.Foreground = f.Abs.Foreground = pincel;
+                if (borde <= 3)
+                {
+                    f.Nota.Text = borde == 0 ? "punto en el borde del campo: resultado poco confiable" : "punto a " + borde + " mm del borde: poco confiable";
+                    f.Nota.Foreground = Brushes.Red;
+                }
             }
             catch (Exception ex) { f.Nota.Text = ex.Message; }
         }

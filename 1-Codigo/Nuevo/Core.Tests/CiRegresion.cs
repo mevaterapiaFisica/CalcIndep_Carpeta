@@ -42,6 +42,15 @@ static class CiRegresion
         double x, z;
         double um = CIFotones.Calcular(Sintetica(), out x, out z);
         esperar(um > 80 && um < 200, "CI sintético 10x10 6X da UM razonables: " + um);
+        double d0;
+        CIFotones.Calcular(Sintetica(), out x, out z, out d0);
+        esperar(d0 > 30, "punto central: lejos del borde (" + d0 + ")");
+        var cerca = Sintetica(); cerca.RefPos = new[] { 49.0, 0, 0 };
+        CIFotones.Calcular(cerca, out x, out z, out d0);
+        esperar(d0 >= 1 && d0 <= 3, "punto a 1 mm del borde de X2 (" + d0 + ")");
+        var enBorde = Sintetica(); enBorde.RefPos = new[] { 50.0, 0, 0 };
+        CIFotones.Calcular(enBorde, out x, out z, out d0);
+        esperar(d0 <= 1, "punto en el borde (" + d0 + ")");
         var srs = Sintetica(); srs.Energia = "SRS";
         try { CIFotones.Calcular(srs, out x, out z); esperar(false, "SRS debe fallar (sin tabla OAR)"); } catch (NotSupportedException) { }
         var mlc40 = Sintetica(); mlc40.Laminas = new List<float[,]> { new float[2, 40], new float[2, 40] };
