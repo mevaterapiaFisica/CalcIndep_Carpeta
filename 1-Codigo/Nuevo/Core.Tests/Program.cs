@@ -59,6 +59,10 @@ static class Program
             "fila de planilla: " + string.Join("|", fila));
         Esperar(Corrimientos.Texto("p", "a", "", "1", cs[0], DateTime.Now).Any(t => t.Contains("hacia TECHO")), "texto con sentido");
 
+        Esperar(InformeFormato.TipoTratamiento(Tecnica.SBRT_VMAT).Contains("VMAT") && InformeFormato.TipoTratamiento(Tecnica.Static3DC).Contains("3DC"), "tipo de tratamiento del informe");
+        Esperar(InformeFormato.TecnicaCampo(false, "DoseDynamic", 20) == "3D" && InformeFormato.TecnicaCampo(false, "DoseDynamic", 40) == "IMRT" && InformeFormato.TecnicaCampo(true, "", 2) == "Setup", "técnica de campo del informe");
+        Esperar(InformeFormato.Tamano(-50, 60) == "11 (5/6)" || InformeFormato.Tamano(-50, 60).StartsWith("11"), "tamaño de campo: " + InformeFormato.Tamano(-50, 60));
+        Esperar(InformeFormato.Gantry(180, 180) == "180" && InformeFormato.Gantry(181, 179) == "181->179", "gantry fijo o arco");
         CiRegresion.Correr(Esperar);
 
         Console.WriteLine(fallas == 0 ? "OK" : fallas + " fallas");
