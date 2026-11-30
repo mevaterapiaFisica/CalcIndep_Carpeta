@@ -174,8 +174,8 @@ Pasos:
 ### Fase 3 — Esqueleto de la nueva solución — EN CURSO (2026-11-27)
 Hecho en `Nuevo/`: `Core` (modelo, tabla de equipos, detector de técnica, planificador de flujo; sin ESAPI/UI),
 `Core.Tests` (check ejecutable), `Plugin` (DLL ESAPI de una sola pieza: adaptador `LectorPlan` + ventana WPF en código;
-compila para 13_6, 15_6 y 18_2 con `Nuevouild.ps1`). Falta: **probar `CalcIndepNuevo.esapi.dll` en Eclipse 13.6 real**
-(WPF en plugin, carga de DLL), y el EXE de debug (abrir paciente por ESAPI sin credenciales en código).
+compila para 13_6, 15_6 y 18_2 con `Nuevouild.ps1`). **Probado en Eclipse 13.6 real (2026-11-30):** carga la DLL, abre la ventana WPF, detecta bien mama 3DC, próstata VMAT,
+SBRT VMAT y RC haz SRS; con plan suma muestra el aviso. Falta: 15.6/18.2 reales, y el EXE de debug (abrir paciente por ESAPI sin credenciales en código).
 Detalle original:
 1. Crear solución y proyectos de §2; build script para las 3 versiones (reusar `build.ps1`).
 2. `Script.cs` → ventana WPF vacía con datos del plan; verificar que carga en **Eclipse 13.6, 15.6 y 18.2 reales**
