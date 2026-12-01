@@ -56,8 +56,8 @@ namespace CalcIndep.Plugin
             panel.Children.Add(new TextBlock
             {
                 Text = imagenes.Count == 3 ? "Imágenes: 3 capturas encontradas (axial, sagital, coronal, por orden de nombre)."
-                                           : "Imágenes: se encontraron " + imagenes.Count + " capturas de este paciente en " + dirImg + " (se necesitan 3).",
-                Foreground = imagenes.Count == 3 ? System.Windows.Media.Brushes.Black : System.Windows.Media.Brushes.Red,
+                                           : "Imágenes: sin 3 capturas en " + dirImg + " (hay " + imagenes.Count + "); se generan desde el plan (centro del PTV, isodosis 107/100/95/80/50 %).",
+                Foreground = System.Windows.Media.Brushes.Black,
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
             });
 
@@ -67,7 +67,7 @@ namespace CalcIndep.Plugin
             foreach (var i in estructuras.Select((s, k) => new { s, k }).Where(x => x.s.DicomType == "PTV" || x.s.DicomType == "ORGAN")) lstEstructuras.SelectedItems.Add(lstEstructuras.Items[i.k]);
             panel.Children.Add(lstEstructuras);
 
-            var generar = new Button { Content = "Generar PDF", Width = 110, Margin = new Thickness(0, 10, 8, 0), IsEnabled = imagenes.Count == 3 };
+            var generar = new Button { Content = "Generar PDF", Width = 110, Margin = new Thickness(0, 10, 8, 0) };
             generar.Click += (s, e) => Generar();
             var cerrar = new Button { Content = "Cerrar", Width = 90, Margin = new Thickness(0, 10, 0, 0) };
             cerrar.Click += (s, e) => Close();
@@ -97,6 +97,15 @@ namespace CalcIndep.Plugin
 
         static string Base64(string archivo) { return "base64:" + Convert.ToBase64String(File.ReadAllBytes(archivo)); }
 
+        // axial, sagital, coronal: las 3 capturas del paciente si existen; si no, generadas desde ESAPI (una vez)
+        List<byte[]> generadas;
+        string Img(int i)
+        {
+            if (imagenes.Count == 3) return Base64(imagenes[i]);
+            if (generadas == null) generadas = ImagenesPlan.Generar(plan);
+            return "base64:" + Convert.ToBase64String(generadas[i]);
+        }
+
         Document Armar(List<Structure> elegidas)
         {
             var doc = new Document();
@@ -119,7 +128,7 @@ namespace CalcIndep.Plugin
                 + " fracciones. En el presente informe se adjunta corte axial en isocentro de la lesión y planificación del tratamiento (Figura 1). Las curvas representan niveles de dosis en Gy, indicados con diferentes colores.");
             sec.Add(p1);
 
-            var axial = sec.AddImage(Base64(imagenes[0]));
+            var axial = sec.AddImage(Img(0));
             axial.Width = new Unit(14, UnitType.Centimeter);
             axial.Left = MigraDoc.DocumentObjectModel.Shapes.ShapePosition.Center;
             sec.AddParagraph("Figura 1. Corte axial de la lesión", "Texto Centro Cursiva");
@@ -130,8 +139,8 @@ namespace CalcIndep.Plugin
             imgs.AddColumn(new Unit(9, UnitType.Centimeter));
             imgs.AddRow();
             imgs.Rows.LeftIndent = "1cm";
-            imgs.Rows[0].Cells[0].AddImage(Base64(imagenes[2])).Width = new Unit(8.5, UnitType.Centimeter); // coronal
-            imgs.Rows[0].Cells[1].AddImage(Base64(imagenes[1])).Width = new Unit(8.5, UnitType.Centimeter); // sagital
+            imgs.Rows[0].Cells[0].AddImage(Img(2)).Width = new Unit(8.5, UnitType.Centimeter); // coronal
+            imgs.Rows[0].Cells[1].AddImage(Img(1)).Width = new Unit(8.5, UnitType.Centimeter); // sagital
             sec.Add(imgs);
             sec.AddParagraph("Figura 2. Vista coronal y sagital reconstruidas en el plano isocentrico", "Texto Centro Cursiva");
 
