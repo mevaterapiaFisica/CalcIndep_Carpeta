@@ -81,6 +81,7 @@ namespace CalcIndep.Plugin
         {
             try
             {
+                System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
                 var elegidas = lstEstructuras.SelectedItems.Cast<string>().Select(id => estructuras.First(s => s.Id == id)).ToList();
                 if (elegidas.Count == 0) { MessageBox.Show(this, "Elegir al menos una estructura.", Title); return; }
                 var doc = Armar(elegidas);
@@ -93,6 +94,7 @@ namespace CalcIndep.Plugin
                 MessageBox.Show(this, "Se generó el informe:\n" + pdf, Title);
             }
             catch (Exception ex) { MessageBox.Show(this, "No se pudo generar el informe:\n" + ex, Title); }
+            finally { System.Windows.Input.Mouse.OverrideCursor = null; }
         }
 
         static string Base64(string archivo) { return "base64:" + Convert.ToBase64String(File.ReadAllBytes(archivo)); }

@@ -14,7 +14,7 @@ namespace CalcIndep.Plugin
     // ponytail: sin contornos en sagital/coronal; si se piden, GetContoursOnImagePlane solo sirve para axial.
     public static class ImagenesPlan
     {
-        const int PASO = 3;
+        const int PASO = 6;
         static readonly double[] Niveles = { 1.07, 1.00, 0.95, 0.80, 0.50 };
         static readonly Color[] Colores = { Color.Red, Color.Orange, Color.Yellow, Color.LimeGreen, Color.DeepSkyBlue };
 
@@ -60,8 +60,8 @@ namespace CalcIndep.Plugin
             var hu = new double[na, nb];
             var buf = new int[img.XSize, img.YSize];
             int ultimoK = -1;
-            for (int a = 0; a < na; a++)
-                for (int b = 0; b < nb; b++)
+            for (int b = 0; b < nb; b++) // b afuera: el corte (k) cambia lo menos posible
+                for (int a = 0; a < na; a++)
                 {
                     var t = mapa(a, b);
                     if (t.Item3 != ultimoK) { img.GetVoxels(t.Item3, buf); ultimoK = t.Item3; }
