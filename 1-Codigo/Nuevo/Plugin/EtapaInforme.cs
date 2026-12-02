@@ -106,15 +106,21 @@ namespace CalcIndep.Plugin
         }
 
         // axial, sagital, coronal: las 3 capturas del paciente si existen; si no, generadas desde ESAPI (una vez)
-        List<byte[]> generadas;
+        List<byte[]> generadas; List<Structure> seleccion;
         string Img(int i)
         {
             if (imagenes.Count == 3) return imagenes[i];
-            if (generadas == null) generadas = ImagenesPlan.Generar(plan);
+            if (generadas == null) generadas = ImagenesPlan.Generar(plan, seleccion);
             return Temporal(generadas[i]);
         }
 
         Document Armar(List<Structure> elegidas)
+        {
+            seleccion = elegidas; generadas = null;
+            return ArmarDoc(elegidas);
+        }
+
+        Document ArmarDoc(List<Structure> elegidas)
         {
             var doc = new Document();
             CalcIndep_Carpeta.Estilos.definirEstilos(doc);
