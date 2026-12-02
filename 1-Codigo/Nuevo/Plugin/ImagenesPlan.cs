@@ -17,6 +17,7 @@ namespace CalcIndep.Plugin
     public static class ImagenesPlan
     {
         const int ESCALA = 2;           // píxeles de salida por voxel de CT
+        const double MARGEN_Z_MM = 50;  // sagital/coronal: cortes a cada lado de los PTV
         const double MARGEN_MM = 15;    // aire alrededor del body en el axial
         // niveles por defecto: % de la prescripción
         public static readonly double[] PorcentajesDefecto = { 107, 100, 95, 80, 50 };
@@ -38,16 +39,18 @@ namespace CalcIndep.Plugin
         // dosis en cGy, interpolada
         class Dosis
         {
-            readonly float[][,] v; readonly int nx, ny, nz; readonly double ox, oy, oz, rx, ry, rz;
-            public Dosis(Dose d, double prescripta)
+            readonly int kIni, kFin; readonly float[][,] v; readonly int nx, ny, nz; readonly double ox, oy, oz, rx, ry, rz;
+            public Dosis(Dose d, double prescripta, double zMin, double zMax)
             {
                 nx = d.XSize; ny = d.YSize; nz = d.ZSize; ox = d.Origin.x; oy = d.Origin.y; oz = d.Origin.z; rx = d.XRes; ry = d.YRes; rz = d.ZRes;
                 var d0 = d.VoxelToDoseValue(0); var d1 = d.VoxelToDoseValue(1);
                 double f = d0.Unit == DoseValue.DoseUnit.Percent ? prescripta / 100 : d0.Unit == DoseValue.DoseUnit.Gy ? 100 : 1; // a cGy
                 double off = d0.Dose * f, paso = (d1.Dose - d0.Dose) * f; // dosis en cGy = off + paso * valor crudo
+                // solo los cortes de dosis dentro de [zMin, zMax]
+                kIni = Math.Max(0, (int)Math.Floor((zMin - oz) / rz)); kFin = Math.Min(nz - 1, (int)Math.Ceiling((zMax - oz) / rz));
                 v = new float[nz][,];
                 var buf = new int[nx, ny];
-                for (int k = 0; k < nz; k++)
+                for (int k = kIni; k <= kFin; k++)
                 {
                     d.GetVoxels(k, buf);
                     var p = new float[nx, ny];
@@ -58,10 +61,10 @@ namespace CalcIndep.Plugin
             public double En(double x, double y, double z)
             {
                 double fx = (x - ox) / rx, fy = (y - oy) / ry, fz = (z - oz) / rz;
-                if (fx < 0 || fy < 0 || fz < 0 || fx > nx - 1 || fy > ny - 1 || fz > nz - 1) return 0;
+                if (fx < 0 || fy < 0 || fx > nx - 1 || fy > ny - 1 || fz < kIni || fz > kFin) return 0;
                 int i = Math.Min((int)fx, Math.Max(0, nx - 2)), j = Math.Min((int)fy, Math.Max(0, ny - 2)), k = Math.Min((int)fz, Math.Max(0, nz - 2));
                 double tx = fx - i, ty = fy - j, tz = fz - k;
-                int i1 = Math.Min(i + 1, nx - 1), j1 = Math.Min(j + 1, ny - 1), k1 = Math.Min(k + 1, nz - 1);
+                int i1 = Math.Min(i + 1, nx - 1), j1 = Math.Min(j + 1, ny - 1), k1 = Math.Min(k + 1, kFin); if (k < kIni) k = kIni; if (k1 < k) k1 = k;
                 double c0 = Bil(v[k], i, j, i1, j1, tx, ty), c1 = Bil(v[k1], i, j, i1, j1, tx, ty);
                 return c0 + (c1 - c0) * tz;
             }
@@ -78,13 +81,21 @@ namespace CalcIndep.Plugin
             var img = plan.StructureSet.Image;
             var c = Centro(plan, centrarEn);
             var niveles = nivelesCGy.OrderBy(x => x).ToArray();
-            var dosis = new Dosis(plan.Dose, plan.TotalPrescribedDose.Dose);
             int ci = Lim((int)Math.Round((c.x - img.Origin.x) / img.XRes), img.XSize);
             int cj = Lim((int)Math.Round((c.y - img.Origin.y) / img.YRes), img.YSize);
             int ck = Lim((int)Math.Round((c.z - img.Origin.z) / img.ZRes), img.ZSize);
 
+            // rango en z: PTV elegidos (si no hay, todas las elegidas) y el centro, con MARGEN_Z_MM de cada lado
+            var base_ = estructuras.Where(x => x.DicomType == "PTV" && !x.IsEmpty).ToList();
+            if (base_.Count == 0) base_ = estructuras.Where(x => !x.IsEmpty).ToList();
+            double zMin = c.z, zMax = c.z;
+            foreach (var x in base_) { var bz = x.MeshGeometry.Bounds; zMin = Math.Min(zMin, bz.Z); zMax = Math.Max(zMax, bz.Z + bz.SizeZ); }
+            zMin -= MARGEN_Z_MM; zMax += MARGEN_Z_MM;
+            int kMin = Lim((int)Math.Floor((zMin - img.Origin.z) / img.ZRes), img.ZSize), kMax = Lim((int)Math.Ceiling((zMax - img.Origin.z) / img.ZRes), img.ZSize);
+            var dosis = new Dosis(plan.Dose, plan.TotalPrescribedDose.Dose, zMin, zMax);
+
             var cortes = new int[img.ZSize][,];
-            for (int k = 0; k < img.ZSize; k++) { var b = new int[img.XSize, img.YSize]; img.GetVoxels(k, b); cortes[k] = b; }
+            for (int k = kMin; k <= kMax; k++) { var b = new int[img.XSize, img.YSize]; img.GetVoxels(k, b); cortes[k] = b; }
             Func<int, int, int, double> hu = (i, j, k) => img.VoxelToDisplayValue(cortes[k][i, j]);
 
             // recorte axial: body del corte ck
@@ -109,12 +120,12 @@ namespace CalcIndep.Plugin
                 (a, b) => hu(Lim((int)Math.Round(a), img.XSize), Lim((int)Math.Round(b), img.YSize), ck),
                 null, estructuras, ck, niveles));
             // sagital: (a,b)=(j,k) en el plano i=ci
-            vistas.Add(Dibujar(img, dosis, 0, img.YSize - 1, 0, img.ZSize - 1, img.ZRes / img.YRes, true,
+            vistas.Add(Dibujar(img, dosis, 0, img.YSize - 1, kMin, kMax, img.ZRes / img.YRes, true,
                 (a, b) => new[] { (double)ci, a, b },
                 (a, b) => hu(ci, Lim((int)Math.Round(a), img.YSize), Lim((int)Math.Round(b), img.ZSize)),
                 (s, k) => Cruces(s, k, img, false, ci * img.XRes + img.Origin.x), estructuras, -1, niveles));
             // coronal: (a,b)=(i,k) en el plano j=cj
-            vistas.Add(Dibujar(img, dosis, 0, img.XSize - 1, 0, img.ZSize - 1, img.ZRes / img.XRes, true,
+            vistas.Add(Dibujar(img, dosis, 0, img.XSize - 1, kMin, kMax, img.ZRes / img.XRes, true,
                 (a, b) => new[] { a, (double)cj, b },
                 (a, b) => hu(Lim((int)Math.Round(a), img.XSize), cj, Lim((int)Math.Round(b), img.ZSize)),
                 (s, k) => Cruces(s, k, img, true, cj * img.YRes + img.Origin.y), estructuras, -1, niveles));
