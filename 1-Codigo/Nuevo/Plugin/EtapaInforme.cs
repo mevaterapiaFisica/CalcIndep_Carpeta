@@ -94,18 +94,24 @@ namespace CalcIndep.Plugin
                 MessageBox.Show(this, "Se generó el informe:\n" + pdf, Title);
             }
             catch (Exception ex) { MessageBox.Show(this, "No se pudo generar el informe:\n" + ex, Title); }
-            finally { System.Windows.Input.Mouse.OverrideCursor = null; }
+            finally { System.Windows.Input.Mouse.OverrideCursor = null; foreach (var t in temporales) try { File.Delete(t); } catch { } temporales.Clear(); }
         }
 
-        static string Base64(string archivo) { return "base64:" + Convert.ToBase64String(File.ReadAllBytes(archivo)); }
+        // MigraDoc 1.32 no mostró imágenes "base64:" (PDF sin imágenes): se pasan como archivos temporales, como el programa actual.
+        readonly List<string> temporales = new List<string>();
+        string Temporal(byte[] png)
+        {
+            string f = Path.Combine(Path.GetTempPath(), "calcindep_" + Guid.NewGuid().ToString("N") + ".png");
+            File.WriteAllBytes(f, png); temporales.Add(f); return f;
+        }
 
         // axial, sagital, coronal: las 3 capturas del paciente si existen; si no, generadas desde ESAPI (una vez)
         List<byte[]> generadas;
         string Img(int i)
         {
-            if (imagenes.Count == 3) return Base64(imagenes[i]);
+            if (imagenes.Count == 3) return imagenes[i];
             if (generadas == null) generadas = ImagenesPlan.Generar(plan);
-            return "base64:" + Convert.ToBase64String(generadas[i]);
+            return Temporal(generadas[i]);
         }
 
         Document Armar(List<Structure> elegidas)
@@ -119,7 +125,7 @@ namespace CalcIndep.Plugin
             bool castelar = equipo.Centro == "Castelar";
             var pLogo = sec.AddParagraph();
             pLogo.Format.Alignment = ParagraphAlignment.Right;
-            pLogo.AddImage(Base64(Path.Combine(RutaPrograma, castelar ? "LogoCastelar.png" : "LogoMeva.png"))).Height = 70;
+            pLogo.AddImage(Path.Combine(RutaPrograma, castelar ? "LogoCastelar.png" : "LogoMeva.png")).Height = 70;
             sec.AddParagraph(castelar ? "Centro de Radiaciones Castelar" : "Mevaterapia Oncología Radiante", "Titulo");
             sec.AddParagraph("Informe Físico del tratamiento realizado", "Titulo");
 
@@ -147,7 +153,7 @@ namespace CalcIndep.Plugin
             sec.AddParagraph("Figura 2. Vista coronal y sagital reconstruidas en el plano isocentrico", "Texto Centro Cursiva");
 
             sec.AddParagraph("En la Figura 3 se presenta la distribución de dosis en los diferentes volúmenes de interés en forma de histograma dosis-volumen acumulado, con los valores de dosis máxima, media y mínima reportados en la Tabla 1.", "Texto");
-            var dvh = sec.AddImage("base64:" + Convert.ToBase64String(ImagenDvh(elegidas)));
+            var dvh = sec.AddImage(Temporal(ImagenDvh(elegidas)));
             dvh.Width = new Unit(14, UnitType.Centimeter);
             dvh.Height = new Unit(7, UnitType.Centimeter);
             dvh.Left = MigraDoc.DocumentObjectModel.Shapes.ShapePosition.Center;
