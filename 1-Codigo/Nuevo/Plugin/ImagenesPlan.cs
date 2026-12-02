@@ -18,12 +18,16 @@ namespace CalcIndep.Plugin
     {
         const int ESCALA = 2;           // píxeles de salida por voxel de CT
         const double MARGEN_MM = 15;    // aire alrededor del body en el axial
-        static readonly double[] Niveles = { 0.50, 0.80, 0.95, 1.00, 1.07 };
-        static readonly Color[] Colores = { Color.DeepSkyBlue, Color.LimeGreen, Color.Yellow, Color.Orange, Color.Red };
+        // niveles por defecto: % de la prescripción
+        public static readonly double[] PorcentajesDefecto = { 107, 100, 95, 80, 50 };
+        static readonly Color[] Paleta = { Color.DeepSkyBlue, Color.Cyan, Color.LimeGreen, Color.Yellow, Color.Orange, Color.OrangeRed, Color.Red, Color.Magenta };
+        // color del nivel i de n (ordenados de menor a mayor dosis): de frío a caliente
+        static Color[] Colorear(int n) { return Enumerable.Range(0, n).Select(i => n == 1 ? Color.Red : Paleta[(int)Math.Round(i * (Paleta.Length - 1.0) / (n - 1))]).ToArray(); }
 
         // centro del PTV "alto"; si no el PTV más grande; si no el isocentro del primer campo
-        public static VVector Centro(PlanSetup plan)
+        public static VVector Centro(PlanSetup plan, Structure centrarEn)
         {
+            if (centrarEn != null && !centrarEn.IsEmpty) return centrarEn.CenterPoint;
             var ptvs = plan.StructureSet.Structures.Where(s => s.DicomType == "PTV" && !s.IsEmpty).ToList();
             var alto = ptvs.FirstOrDefault(s => s.Id.IndexOf("high", StringComparison.OrdinalIgnoreCase) >= 0 || s.Id.IndexOf("alt", StringComparison.OrdinalIgnoreCase) >= 0)
                        ?? ptvs.OrderByDescending(s => s.Volume).FirstOrDefault();
@@ -31,7 +35,7 @@ namespace CalcIndep.Plugin
             return plan.Beams.First(b => !b.IsSetupField).IsocenterPosition;
         }
 
-        // dosis relativa a la prescripción, interpolada
+        // dosis en cGy, interpolada
         class Dosis
         {
             readonly float[][,] v; readonly int nx, ny, nz; readonly double ox, oy, oz, rx, ry, rz;
@@ -39,8 +43,8 @@ namespace CalcIndep.Plugin
             {
                 nx = d.XSize; ny = d.YSize; nz = d.ZSize; ox = d.Origin.x; oy = d.Origin.y; oz = d.Origin.z; rx = d.XRes; ry = d.YRes; rz = d.ZRes;
                 var d0 = d.VoxelToDoseValue(0); var d1 = d.VoxelToDoseValue(1);
-                double den = d0.Unit == DoseValue.DoseUnit.Percent ? 100 : prescripta;
-                double off = d0.Dose / den, paso = (d1.Dose - d0.Dose) / den; // dosis relativa = off + paso * valor crudo
+                double f = d0.Unit == DoseValue.DoseUnit.Percent ? prescripta / 100 : d0.Unit == DoseValue.DoseUnit.Gy ? 100 : 1; // a cGy
+                double off = d0.Dose * f, paso = (d1.Dose - d0.Dose) * f; // dosis en cGy = off + paso * valor crudo
                 v = new float[nz][,];
                 var buf = new int[nx, ny];
                 for (int k = 0; k < nz; k++)
@@ -69,10 +73,11 @@ namespace CalcIndep.Plugin
         }
 
         // [axial, sagital, coronal]
-        public static List<byte[]> Generar(PlanSetup plan, List<Structure> estructuras)
+        public static List<byte[]> Generar(PlanSetup plan, List<Structure> estructuras, Structure centrarEn, double[] nivelesCGy)
         {
             var img = plan.StructureSet.Image;
-            var c = Centro(plan);
+            var c = Centro(plan, centrarEn);
+            var niveles = nivelesCGy.OrderBy(x => x).ToArray();
             var dosis = new Dosis(plan.Dose, plan.TotalPrescribedDose.Dose);
             int ci = Lim((int)Math.Round((c.x - img.Origin.x) / img.XRes), img.XSize);
             int cj = Lim((int)Math.Round((c.y - img.Origin.y) / img.YRes), img.YSize);
@@ -102,17 +107,17 @@ namespace CalcIndep.Plugin
             vistas.Add(Dibujar(img, dosis, a0, a1, b0, b1, 1.0, false,
                 (a, b) => new[] { a, b, (double)ck },
                 (a, b) => hu(Lim((int)Math.Round(a), img.XSize), Lim((int)Math.Round(b), img.YSize), ck),
-                null, estructuras, ck));
+                null, estructuras, ck, niveles));
             // sagital: (a,b)=(j,k) en el plano i=ci
             vistas.Add(Dibujar(img, dosis, 0, img.YSize - 1, 0, img.ZSize - 1, img.ZRes / img.YRes, true,
                 (a, b) => new[] { (double)ci, a, b },
                 (a, b) => hu(ci, Lim((int)Math.Round(a), img.YSize), Lim((int)Math.Round(b), img.ZSize)),
-                (s, k) => Cruces(s, k, img, false, ci * img.XRes + img.Origin.x), estructuras, -1));
+                (s, k) => Cruces(s, k, img, false, ci * img.XRes + img.Origin.x), estructuras, -1, niveles));
             // coronal: (a,b)=(i,k) en el plano j=cj
             vistas.Add(Dibujar(img, dosis, 0, img.XSize - 1, 0, img.ZSize - 1, img.ZRes / img.XRes, true,
                 (a, b) => new[] { a, (double)cj, b },
                 (a, b) => hu(Lim((int)Math.Round(a), img.XSize), cj, Lim((int)Math.Round(b), img.ZSize)),
-                (s, k) => Cruces(s, k, img, true, cj * img.YRes + img.Origin.y), estructuras, -1));
+                (s, k) => Cruces(s, k, img, true, cj * img.YRes + img.Origin.y), estructuras, -1, niveles));
             return vistas;
         }
 
@@ -140,12 +145,13 @@ namespace CalcIndep.Plugin
         // invertirB: z hacia arriba (sagital/coronal). escalaB: alto del voxel relativo al ancho. cruces != null: máscara de estructuras por intersección de contornos axiales.
         static byte[] Dibujar(VMS.TPS.Common.Model.API.Image img, Dosis dosis, int a0, int a1, int b0, int b1, double escalaB, bool invertirB,
             Func<double, double, double[]> mapa, Func<double, double, double> ct,
-            Func<Structure, int, List<double>> cruces, List<Structure> estructuras, int kAxial)
+            Func<Structure, int, List<double>> cruces, List<Structure> estructuras, int kAxial, double[] niveles)
         {
             int na = a1 - a0 + 1, nb = b1 - b0 + 1;
             int w = na * ESCALA, h = (int)Math.Round(nb * escalaB * ESCALA);
             var px = new int[w * h];
             var lv = new int[w * h];
+            var colores = Colorear(niveles.Length);
             Func<int, double> aDe = x => a0 + (x + 0.5) / ESCALA - 0.5;
             Func<int, double> bDe = y => invertirB ? b1 - (y + 0.5) / (escalaB * ESCALA) + 0.5 : b0 + (y + 0.5) / (escalaB * ESCALA) - 0.5;
             for (int y = 0; y < h; y++)
@@ -156,7 +162,7 @@ namespace CalcIndep.Plugin
                     px[y * w + x] = Color.FromArgb(g, g, g).ToArgb();
                     var m = mapa(a, b);
                     double rel = dosis.En(img.Origin.x + m[0] * img.XRes, img.Origin.y + m[1] * img.YRes, img.Origin.z + m[2] * img.ZRes);
-                    int n = 0; while (n < Niveles.Length && rel >= Niveles[n]) n++;
+                    int n = 0; while (n < niveles.Length && rel >= niveles[n]) n++;
                     lv[y * w + x] = n;
                 }
             // curvas de isodosis: solo el borde donde cambia el nivel (color del umbral más alto), sin relleno
@@ -166,7 +172,7 @@ namespace CalcIndep.Plugin
                     int l = lv[y * w + x], r = lv[y * w + x + 1], d = lv[(y + 1) * w + x];
                     int mx = Math.Max(l, Math.Max(r, d)), mn = Math.Min(l, Math.Min(r, d));
                     if (mx == mn) continue;
-                    var col = Colores[mx - 1].ToArgb();
+                    var col = colores[mx - 1].ToArgb();
                     px[y * w + x] = col; px[y * w + x + 1] = col; px[(y + 1) * w + x] = col;
                 }
             // contornos de estructuras en sagital/coronal: máscara por plano axial, borde en píxeles de salida
@@ -213,6 +219,20 @@ namespace CalcIndep.Plugin
                                     var pts = cont.Select(v => new PointF((float)(((v.x - img.Origin.x) / img.XRes - a0 + 0.5) * ESCALA), (float)(((v.y - img.Origin.y) / img.YRes - b0 + 0.5) * ESCALA))).ToArray();
                                     if (pts.Length > 2) gr.DrawPolygon(pen, pts);
                                 }
+                        }
+                    }
+                // leyenda (solo axial): dosis en cGy de cada curva
+                if (kAxial >= 0)
+                    using (var gr = Graphics.FromImage(bmp))
+                    using (var fuente = new Font("Arial", 11, FontStyle.Bold))
+                    {
+                        int fila = 20, ancho = 120, alto = fila * (niveles.Length + 1) + 8, x0 = 6, y0 = 6;
+                        gr.FillRectangle(new SolidBrush(Color.FromArgb(200, 0, 0, 0)), x0, y0, ancho, alto);
+                        gr.DrawString("Dosis [cGy]", fuente, Brushes.White, x0 + 6, y0 + 4);
+                        for (int i = niveles.Length - 1, r = 1; i >= 0; i--, r++)
+                        {
+                            using (var pen = new Pen(colores[i], 3)) gr.DrawLine(pen, x0 + 6, y0 + 4 + r * fila + 9, x0 + 30, y0 + 4 + r * fila + 9);
+                            gr.DrawString(niveles[i].ToString("0.#"), fuente, Brushes.White, x0 + 38, y0 + 4 + r * fila);
                         }
                     }
                 using (var ms = new MemoryStream()) { bmp.Save(ms, ImageFormat.Png); return ms.ToArray(); }

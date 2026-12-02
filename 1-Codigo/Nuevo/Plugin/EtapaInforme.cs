@@ -27,6 +27,8 @@ namespace CalcIndep.Plugin
         readonly Patient paciente;
         readonly PlanSetup plan;
         readonly TextBox txtTipo = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
+        readonly ComboBox cbCentro = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
+        readonly TextBox txtNiveles = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
         readonly ListBox lstEstructuras = new ListBox { Height = 200, SelectionMode = SelectionMode.Multiple };
         readonly List<Structure> estructuras;
         readonly List<string> imagenes;
@@ -67,6 +69,15 @@ namespace CalcIndep.Plugin
             foreach (var i in estructuras.Select((s, k) => new { s, k }).Where(x => x.s.DicomType == "PTV" || x.s.DicomType == "ORGAN")) lstEstructuras.SelectedItems.Add(lstEstructuras.Items[i.k]);
             panel.Children.Add(lstEstructuras);
 
+            panel.Children.Add(new TextBlock { Text = "Centrar las imágenes en (volumen):", Margin = new Thickness(0, 8, 0, 0) });
+            cbCentro.ItemsSource = new[] { "(automático: PTV alto)" }.Concat(estructuras.Select(x => x.Id)).ToList();
+            cbCentro.SelectedIndex = 0;
+            panel.Children.Add(cbCentro);
+            panel.Children.Add(new TextBlock { Text = "Curvas de isodosis [cGy] (separadas por coma; por defecto 107/100/95/80/50 % de la prescripción):" , TextWrapping = TextWrapping.Wrap });
+            double presc = plan.TotalPrescribedDose.Dose;
+            txtNiveles.Text = string.Join(", ", ImagenesPlan.PorcentajesDefecto.Select(x => Math.Round(x * presc / 100).ToString("0")));
+            panel.Children.Add(txtNiveles);
+
             var generar = new Button { Content = "Generar PDF", Width = 110, Margin = new Thickness(0, 10, 8, 0) };
             generar.Click += (s, e) => Generar();
             var cerrar = new Button { Content = "Cerrar", Width = 90, Margin = new Thickness(0, 10, 0, 0) };
@@ -84,6 +95,11 @@ namespace CalcIndep.Plugin
                 System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
                 var elegidas = lstEstructuras.SelectedItems.Cast<string>().Select(id => estructuras.First(s => s.Id == id)).ToList();
                 if (elegidas.Count == 0) { MessageBox.Show(this, "Elegir al menos una estructura.", Title); return; }
+                var niveles = txtNiveles.Text.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(t => double.Parse(t.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                if (niveles.Length == 0 || niveles.Length > 8) { MessageBox.Show(this, "Definir entre 1 y 8 niveles de isodosis.", Title); return; }
+                centrarEn = cbCentro.SelectedIndex > 0 ? estructuras[cbCentro.SelectedIndex - 1] : null;
+                nivelesCGy = niveles;
                 var doc = Armar(elegidas);
                 string carpeta = CalcIndep_Carpeta.IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, plan.Course.Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
                 string nombre = paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id;
@@ -106,11 +122,12 @@ namespace CalcIndep.Plugin
         }
 
         // axial, sagital, coronal: las 3 capturas del paciente si existen; si no, generadas desde ESAPI (una vez)
+        Structure centrarEn; double[] nivelesCGy;
         List<byte[]> generadas; List<Structure> seleccion;
         string Img(int i)
         {
             if (imagenes.Count == 3) return imagenes[i];
-            if (generadas == null) generadas = ImagenesPlan.Generar(plan, seleccion);
+            if (generadas == null) generadas = ImagenesPlan.Generar(plan, seleccion, centrarEn, nivelesCGy);
             return Temporal(generadas[i]);
         }
 
