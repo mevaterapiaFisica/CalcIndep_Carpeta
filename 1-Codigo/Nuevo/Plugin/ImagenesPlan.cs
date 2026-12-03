@@ -26,14 +26,14 @@ namespace CalcIndep.Plugin
         static Color[] Colorear(int n) { return Enumerable.Range(0, n).Select(i => n == 1 ? Color.Red : Paleta[(int)Math.Round(i * (Paleta.Length - 1.0) / (n - 1))]).ToArray(); }
 
         // centro del PTV "alto"; si no el PTV más grande; si no el isocentro del primer campo
-        public static VVector Centro(PlanSetup plan, Structure centrarEn)
+        public static VVector Centro(PlanningItem plan, PlanSetup primero, Structure centrarEn)
         {
             if (centrarEn != null && !centrarEn.IsEmpty) return centrarEn.CenterPoint;
-            var ptvs = plan.StructureSet.Structures.Where(s => s.DicomType == "PTV" && !s.IsEmpty).ToList();
+            var ptvs = primero.StructureSet.Structures.Where(s => s.DicomType == "PTV" && !s.IsEmpty).ToList();
             var alto = ptvs.FirstOrDefault(s => s.Id.IndexOf("high", StringComparison.OrdinalIgnoreCase) >= 0 || s.Id.IndexOf("alt", StringComparison.OrdinalIgnoreCase) >= 0)
                        ?? ptvs.OrderByDescending(s => s.Volume).FirstOrDefault();
             if (alto != null) return alto.CenterPoint;
-            return plan.Beams.First(b => !b.IsSetupField).IsocenterPosition;
+            return primero.Beams.First(b => !b.IsSetupField).IsocenterPosition;
         }
 
         // dosis en cGy, interpolada
@@ -76,10 +76,10 @@ namespace CalcIndep.Plugin
         }
 
         // [axial, sagital, coronal]
-        public static List<byte[]> Generar(PlanSetup plan, List<Structure> estructuras, Structure centrarEn, double[] nivelesCGy)
+        public static List<byte[]> Generar(PlanningItem plan, PlanSetup primero, List<Structure> estructuras, Structure centrarEn, double[] nivelesCGy, double prescripta)
         {
-            var img = plan.StructureSet.Image;
-            var c = Centro(plan, centrarEn);
+            var img = primero.StructureSet.Image;
+            var c = Centro(plan, primero, centrarEn);
             var niveles = nivelesCGy.OrderBy(x => x).ToArray();
             int ci = Lim((int)Math.Round((c.x - img.Origin.x) / img.XRes), img.XSize);
             int cj = Lim((int)Math.Round((c.y - img.Origin.y) / img.YRes), img.YSize);
@@ -92,7 +92,7 @@ namespace CalcIndep.Plugin
             foreach (var x in base_) { var bz = x.MeshGeometry.Bounds; zMin = Math.Min(zMin, bz.Z); zMax = Math.Max(zMax, bz.Z + bz.SizeZ); }
             zMin -= MARGEN_Z_MM; zMax += MARGEN_Z_MM;
             int kMin = Lim((int)Math.Floor((zMin - img.Origin.z) / img.ZRes), img.ZSize), kMax = Lim((int)Math.Ceiling((zMax - img.Origin.z) / img.ZRes), img.ZSize);
-            var dosis = new Dosis(plan.Dose, plan.TotalPrescribedDose.Dose, zMin, zMax);
+            var dosis = new Dosis(plan.Dose, prescripta, zMin, zMax);
 
             var cortes = new int[img.ZSize][,];
             for (int k = kMin; k <= kMax; k++) { var b = new int[img.XSize, img.YSize]; img.GetVoxels(k, b); cortes[k] = b; }
@@ -100,7 +100,7 @@ namespace CalcIndep.Plugin
 
             // recorte axial: body del corte ck
             int a0 = 0, a1 = img.XSize - 1, b0 = 0, b1 = img.YSize - 1;
-            var body = plan.StructureSet.Structures.FirstOrDefault(s => s.DicomType == "EXTERNAL" && !s.IsEmpty);
+            var body = primero.StructureSet.Structures.FirstOrDefault(s => s.DicomType == "EXTERNAL" && !s.IsEmpty);
             if (body != null)
             {
                 var pts = body.GetContoursOnImagePlane(ck).SelectMany(p => p).ToList();

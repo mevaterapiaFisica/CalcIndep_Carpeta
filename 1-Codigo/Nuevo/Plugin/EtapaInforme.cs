@@ -25,7 +25,11 @@ namespace CalcIndep.Plugin
         static string RutaPrograma { get { return Path.GetDirectoryName(CalcIndep_Carpeta.Haz.pathEnergias); } }
 
         readonly Patient paciente;
-        readonly PlanSetup plan;
+        readonly PlanningItem plan;          // plan o suma de planes
+        readonly List<PlanSetup> etapas;     // [plan] o los planes de la suma
+        readonly PlanSetup primero;
+        readonly TextBox txtDosis = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
+        readonly TextBox txtFracciones = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
         readonly TextBox txtTipo = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
         readonly ComboBox cbCentro = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
         readonly TextBox txtNiveles = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
@@ -33,14 +37,19 @@ namespace CalcIndep.Plugin
         readonly List<Structure> estructuras;
         readonly List<string> imagenes;
 
-        public static void Ejecutar(Patient paciente, PlanSetup plan, Tecnica tecnica, Window owner)
+        public static void Ejecutar(Patient paciente, PlanningItem plan, Tecnica tecnica, Window owner)
         {
             new EtapaInforme(paciente, plan, tecnica) { Owner = owner }.ShowDialog();
         }
 
-        EtapaInforme(Patient paciente, PlanSetup plan, Tecnica tecnica)
+        // técnica detectada para una suma: la del primer plan
+        public static Tecnica TecnicaDe(PlanSum suma) { return DetectorTecnica.Detectar(LectorPlan.Leer(suma.PlanSetups.First())); }
+
+        EtapaInforme(Patient paciente, PlanningItem plan, Tecnica tecnica)
         {
             this.paciente = paciente; this.plan = plan;
+            etapas = plan is PlanSum ? ((PlanSum)plan).PlanSetups.ToList() : new List<PlanSetup> { (PlanSetup)plan };
+            primero = etapas.First();
             Title = "Informe - " + plan.Id;
             Width = 480; SizeToContent = SizeToContent.Height;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -54,6 +63,11 @@ namespace CalcIndep.Plugin
             panel.Children.Add(new TextBlock { Text = "Tipo de tratamiento (detectado, editable):" });
             txtTipo.Text = InformeFormato.TipoTratamiento(tecnica);
             panel.Children.Add(txtTipo);
+            panel.Children.Add(new TextBlock { Text = "Dosis total de prescripción [cGy] y fracciones" + (etapas.Count > 1 ? " (suma de los " + etapas.Count + " planes, editable):" : " (editable):") });
+            txtDosis.Text = etapas.Sum(x => x.TotalPrescribedDose.Dose).ToString("0.##");
+            txtFracciones.Text = etapas.Sum(x => CalcIndep_Carpeta.EsapiCompat.GetNumberOfFractions(x)).ToString();
+            panel.Children.Add(txtDosis);
+            panel.Children.Add(txtFracciones);
 
             panel.Children.Add(new TextBlock
             {
@@ -64,7 +78,7 @@ namespace CalcIndep.Plugin
             });
 
             panel.Children.Add(new TextBlock { Text = "Estructuras del DVH:" });
-            estructuras = plan.StructureSet.Structures.Where(s => s.DicomType != "SUPPORT" && !s.IsEmpty).ToList();
+            estructuras = primero.StructureSet.Structures.Where(s => s.DicomType != "SUPPORT" && !s.IsEmpty).ToList();
             lstEstructuras.ItemsSource = estructuras.Select(s => s.Id).ToList();
             foreach (var i in estructuras.Select((s, k) => new { s, k }).Where(x => x.s.DicomType == "PTV" || x.s.DicomType == "ORGAN")) lstEstructuras.SelectedItems.Add(lstEstructuras.Items[i.k]);
             panel.Children.Add(lstEstructuras);
@@ -74,7 +88,7 @@ namespace CalcIndep.Plugin
             cbCentro.SelectedIndex = 0;
             panel.Children.Add(cbCentro);
             panel.Children.Add(new TextBlock { Text = "Curvas de isodosis [cGy] (separadas por coma; por defecto 107/100/95/80/50 % de la prescripción):" , TextWrapping = TextWrapping.Wrap });
-            double presc = plan.TotalPrescribedDose.Dose;
+            double presc = double.Parse(txtDosis.Text, System.Globalization.CultureInfo.InvariantCulture);
             txtNiveles.Text = string.Join(", ", ImagenesPlan.PorcentajesDefecto.Select(x => Math.Round(x * presc / 100).ToString("0")));
             panel.Children.Add(txtNiveles);
 
@@ -98,10 +112,13 @@ namespace CalcIndep.Plugin
                 var niveles = txtNiveles.Text.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
                     .Select(t => double.Parse(t.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
                 if (niveles.Length == 0 || niveles.Length > 8) { MessageBox.Show(this, "Definir entre 1 y 8 niveles de isodosis.", Title); return; }
+                double d;
+                if (!double.TryParse(txtDosis.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) || d <= 0) { MessageBox.Show(this, "Dosis total inválida.", Title); return; }
+                prescripta = d;
                 centrarEn = cbCentro.SelectedIndex > 0 ? estructuras[cbCentro.SelectedIndex - 1] : null;
                 nivelesCGy = niveles;
                 var doc = Armar(elegidas);
-                string carpeta = CalcIndep_Carpeta.IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, plan.Course.Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
+                string carpeta = CalcIndep_Carpeta.IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id, primero.Course.Id, plan.Id, primero.Beams.First().TreatmentUnit.Id);
                 string nombre = paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id;
                 string pdf = CalcIndep_Carpeta.IO.GetUniqueFilename(carpeta + @"\", nombre + "_Informe", "pdf");
                 var r = new PdfDocumentRenderer { Document = doc };
@@ -122,12 +139,12 @@ namespace CalcIndep.Plugin
         }
 
         // axial, sagital, coronal: las 3 capturas del paciente si existen; si no, generadas desde ESAPI (una vez)
-        Structure centrarEn; double[] nivelesCGy;
+        Structure centrarEn; double[] nivelesCGy; double prescripta;
         List<byte[]> generadas; List<Structure> seleccion;
         string Img(int i)
         {
             if (imagenes.Count == 3) return imagenes[i];
-            if (generadas == null) generadas = ImagenesPlan.Generar(plan, seleccion, centrarEn, nivelesCGy);
+            if (generadas == null) generadas = ImagenesPlan.Generar(plan, primero, seleccion, centrarEn, nivelesCGy, prescripta);
             return Temporal(generadas[i]);
         }
 
@@ -144,7 +161,7 @@ namespace CalcIndep.Plugin
             var sec = new Section();
             CalcIndep_Carpeta.Estilos.formatearSeccion(sec);
 
-            var equipo = CalcIndep_Carpeta.Equipo.seleccionarEquipo(plan);
+            var equipo = CalcIndep_Carpeta.Equipo.seleccionarEquipo(primero);
             bool castelar = equipo.Centro == "Castelar";
             var pLogo = sec.AddParagraph();
             pLogo.Format.Alignment = ParagraphAlignment.Right;
@@ -155,7 +172,7 @@ namespace CalcIndep.Plugin
             var p1 = new Paragraph { Style = "Texto" };
             p1.AddText("El paciente ");
             p1.AddFormattedText(paciente.LastName + ", " + paciente.FirstName + " HC: " + paciente.Id, TextFormat.Bold);
-            p1.AddText(" realizó tratamiento radiante " + txtTipo.Text + " con una dosis de prescripción de " + plan.TotalPrescribedDose.Dose + "cGy en " + CalcIndep_Carpeta.EsapiCompat.GetNumberOfFractions(plan)
+            p1.AddText(" realizó tratamiento radiante " + txtTipo.Text + " con una dosis de prescripción de " + prescripta.ToString("0.##") + "cGy en " + txtFracciones.Text
                 + " fracciones. En el presente informe se adjunta corte axial en isocentro de la lesión y planificación del tratamiento (Figura 1). Las curvas representan niveles de dosis en Gy, indicados con diferentes colores.");
             sec.Add(p1);
 
@@ -184,7 +201,11 @@ namespace CalcIndep.Plugin
             sec.Add(TablaDvh(elegidas));
             sec.AddParagraph("Tabla 1. Referencia de volúmenes en histograma dosis-volumen, valores absolutos de dosis máxima, media  y mínima", "Texto Centro Cursiva");
             sec.AddParagraph("En la Tabla 2 se enumeran los campos utilizados con las caracteristicas de los mismos.", "Texto");
-            sec.Add(TablaCampos());
+            foreach (var etapa in etapas)
+            {
+                if (etapas.Count > 1) sec.AddParagraph(etapa.Id + " (dosis: " + etapa.TotalPrescribedDose.Dose + "cGy)", "Texto");
+                sec.Add(TablaCampos(etapa));
+            }
             sec.AddParagraph("Tabla 2. Campos de tratamiento y características de los mismos.", "Texto Centro Cursiva");
             doc.Add(sec);
             return doc;
@@ -193,7 +214,6 @@ namespace CalcIndep.Plugin
         // DVH acumulado relativo de las estructuras elegidas (PNG en memoria).
         byte[] ImagenDvh(List<Structure> elegidas)
         {
-            double prescripta = plan.TotalPrescribedDose.Dose;
             double maxima = plan.Dose.DoseMax3D.Unit == DoseValue.DoseUnit.Percent ? plan.Dose.DoseMax3D.Dose * prescripta / 100 : plan.Dose.DoseMax3D.Dose;
             using (var chart = new Chart { Width = 900, Height = 450 })
             {
@@ -246,7 +266,7 @@ namespace CalcIndep.Plugin
             return t;
         }
 
-        Table TablaCampos()
+        Table TablaCampos(PlanSetup etapa)
         {
             var t = new Table();
             for (int i = 0; i < 9; i++) t.AddColumn();
@@ -254,7 +274,7 @@ namespace CalcIndep.Plugin
             h.HeadingFormat = true; h.Format.Font.Bold = true;
             string[] cab = { "Campo", "Técnica", "Gantry [º]", "Col [º]", "Camilla [º]", "X (X1/X2)", "Y (Y1/Y2)", "DFS [cm]", "UM" };
             for (int i = 0; i < 9; i++) h.Cells[i].AddParagraph(cab[i]);
-            foreach (var b in plan.Beams)
+            foreach (var b in etapa.Beams)
             {
                 bool iec = CalcIndep_Carpeta.crearPPF.EquipoEsIEC(b);
                 Func<double, double> v = a => CalcIndep_Carpeta.crearPPF.IECaVarian(a, iec);

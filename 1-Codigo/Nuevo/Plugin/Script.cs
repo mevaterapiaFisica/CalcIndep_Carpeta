@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using VMS.TPS.Common.Model.API;
 
@@ -10,7 +11,24 @@ namespace VMS.TPS
         {
             if (context.PlanSetup == null)
             {
-                MessageBox.Show("Abrir un plan (no una suma de planes) antes de lanzar el script.", "Armado de carpeta");
+                // plan abierto como suma: solo informe (los demás módulos son por plan)
+                var sumas = context.PlanSumsInScope.ToList();
+                if (sumas.Count == 0) { MessageBox.Show("Abrir un plan o una suma de planes antes de lanzar el script.", "Armado de carpeta"); return; }
+                var suma = sumas[0];
+                if (sumas.Count > 1)
+                {
+                    var w = new Window { Title = "Suma de planes", Width = 320, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+                    var lista = new System.Windows.Controls.ListBox { ItemsSource = sumas.Select(x => x.Id).ToList(), SelectedIndex = 0, Margin = new Thickness(8) };
+                    var ok = new System.Windows.Controls.Button { Content = "Aceptar", Margin = new Thickness(8) };
+                    ok.Click += (s, e) => w.DialogResult = true;
+                    var sp = new System.Windows.Controls.StackPanel();
+                    sp.Children.Add(new System.Windows.Controls.TextBlock { Text = "Elegir la suma:", Margin = new Thickness(8, 8, 8, 0) });
+                    sp.Children.Add(lista); sp.Children.Add(ok);
+                    w.Content = sp;
+                    if (w.ShowDialog() != true) return;
+                    suma = sumas[lista.SelectedIndex];
+                }
+                CalcIndep.Plugin.EtapaInforme.Ejecutar(context.Patient, suma, CalcIndep.Plugin.EtapaInforme.TecnicaDe(suma), null);
                 return;
             }
             new CalcIndep.Plugin.Ventana(context.Patient, context.PlanSetup).ShowDialog();
