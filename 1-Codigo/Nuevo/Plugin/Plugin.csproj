@@ -41,6 +41,7 @@
     <Reference Include="Google.Apis.PlatformServices"><HintPath>..\..\packages\Google.Apis.1.58.0\lib\net45\Google.Apis.PlatformServices.dll</HintPath></Reference>
     <Reference Include="Google.Apis.Sheets.v4"><HintPath>..\..\packages\Google.Apis.Sheets.v4.1.58.0.2909\lib\net45\Google.Apis.Sheets.v4.dll</HintPath></Reference>
     <Reference Include="Microsoft.Bcl.AsyncInterfaces"><HintPath>..\..\packages\Microsoft.Bcl.AsyncInterfaces.7.0.0\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath></Reference>
+    <Reference Include="EvilDICOM"><HintPath>..\..\packages\EvilDICOM.2.0.0.0\lib\net45\EvilDICOM.dll</HintPath></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>..\..\packages\Newtonsoft.Json.13.0.2\lib\net45\Newtonsoft.Json.dll</HintPath></Reference>
     <Reference Include="System.Buffers"><HintPath>..\..\packages\System.Buffers.4.5.1\lib\net461\System.Buffers.dll</HintPath></Reference>
     <Reference Include="System.Diagnostics.DiagnosticSource"><HintPath>..\..\packages\System.Diagnostics.DiagnosticSource.7.0.0\lib\net462\System.Diagnostics.DiagnosticSource.dll</HintPath></Reference>
