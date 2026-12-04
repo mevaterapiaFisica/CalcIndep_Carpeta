@@ -308,7 +308,7 @@ namespace CalcIndep.Plugin
             sec.AddParagraph("");
 
             var t = new MigraDoc.DocumentObjectModel.Tables.Table();
-            double[] anchos = { 70, 45, 55, 70, 55, 55, 55, 215, 100 };
+            double[] anchos = { 70, 45, 55, 70, 55, 55, 55, 170, 150 };
             foreach (var a in anchos) t.AddColumn(a);
             var h = t.AddRow();
             string[] tit = { "Campo", "Energía", "UM Eclipse", "Punto ref.", "UM CI", "Sesgo [%]", "Sesgo [cGy]", "Observación", "Apertura" };
@@ -328,7 +328,7 @@ namespace CalcIndep.Plugin
                     string tmp = Path.Combine(Path.GetTempPath(), "calcindep_" + Guid.NewGuid().ToString("N") + ".png");
                     using (var bmp = Apertura(f.Campo, f.XIso, f.ZIso, 300)) bmp.Save(tmp, System.Drawing.Imaging.ImageFormat.Png);
                     temporales.Add(tmp);
-                    r.Cells[8].AddImage(tmp).Width = 95;
+                    r.Cells[8].AddImage(tmp).Width = 140;
                 }
             }
             CalcIndep_Carpeta.Estilos.formatearTabla(t);
