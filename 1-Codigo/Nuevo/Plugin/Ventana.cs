@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -69,7 +70,7 @@ namespace CalcIndep.Plugin
             btnInforme.Click += (s, e) => EtapaInforme.Ejecutar(paciente, plan, (Tecnica)cbTecnica.SelectedItem, this);
             panel.Children.Add(btnInforme);
             btnImg = new Button { Content = "Guardar imágenes...", Width = 150, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
-            btnImg.Click += (s, e) => EtapaImagenes.Ejecutar(paciente, plan, this);
+            btnImg.Click += (s, e) => EtapaImagenes.Ejecutar(paciente, plan, this, PedirOrden);
             panel.Children.Add(btnImg);
             btnDicom = new Button { Content = "DICOM...", Width = 120, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
             btnDicom.Click += (s, e) => EtapaDicom.Ejecutar(paciente, plan, this);
@@ -97,16 +98,29 @@ namespace CalcIndep.Plugin
             if (btnPpf != null) btnPpf.IsEnabled = flujo.Single(e => e.Etapa == Etapa.Ppf).Habilitada && equipo != null;
         }
 
+        // orden de tratamiento de los campos: se pide una sola vez y lo usan PPF e imágenes
+        List<Beam> ordenCampos;
+        List<Beam> PedirOrden()
+        {
+            if (ordenCampos == null)
+            {
+                var o = new OrdenCamposVentana(plan) { Owner = this };
+                if (o.ShowDialog() != true) return null;
+                ordenCampos = o.Orden;
+            }
+            return ordenCampos;
+        }
+
         void GenerarPpf()
         {
             try
             {
-                var orden = new OrdenCamposVentana(plan) { Owner = this };
-                if (orden.ShowDialog() != true) return;
+                var orden = PedirOrden();
+                if (orden == null) return;
                 string carpeta = CalcIndep_Carpeta.IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id,
                     plan.Course.Id, plan.Id, plan.Beams.First().TreatmentUnit.Id);
                 string archivo = Path.Combine(carpeta, paciente.LastName.ToUpper() + ", " + paciente.FirstName.ToUpper() + "-" + paciente.Id + ".PPF");
-                File.WriteAllLines(archivo, CalcIndep_Carpeta.crearPPF.ppfCompleto(paciente, plan, orden.Orden));
+                File.WriteAllLines(archivo, CalcIndep_Carpeta.crearPPF.ppfCompleto(paciente, plan, orden));
                 MessageBox.Show("Se creó el archivo PPF:\n" + archivo, Title);
             }
             catch (Exception ex) { MessageBox.Show("No se pudo crear el PPF:\n" + ex, Title); }

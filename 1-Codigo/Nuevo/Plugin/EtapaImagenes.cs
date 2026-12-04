@@ -19,16 +19,15 @@ namespace CalcIndep.Plugin
     // en la carpeta de imágenes del equipo; después ofrece sumar capturas sueltas del paciente (posicionamiento).
     public static class EtapaImagenes
     {
-        public static void Ejecutar(Patient paciente, PlanSetup plan, Window owner)
+        public static void Ejecutar(Patient paciente, PlanSetup plan, Window owner, Func<List<Beam>> pedirOrden)
         {
             var legacy = LegacyEquipo.seleccionarEquipo(plan);
             var eq = Equipos.Buscar(plan.Beams.First().TreatmentUnit.Id);
             if (legacy == null || eq == null || !eq.GuardaImagenes) { MessageBox.Show(owner, "Este equipo no guarda imágenes.", "Guardar imágenes"); return; }
 
             // setup primero (orden de ESAPI); los de tratamiento en el orden real que elige el usuario (ESAPI solo conoce el de creación)
-            var orden = new OrdenCamposVentana(plan) { Owner = owner };
             var tratamiento = plan.Beams.Where(b => !b.IsSetupField && Elegible(b)).ToList();
-            if (tratamiento.Count > 1) { if (orden.ShowDialog() != true) return; tratamiento = orden.Orden.Where(Elegible).ToList(); }
+            if (tratamiento.Count > 1) { var orden = pedirOrden(); if (orden == null) return; tratamiento = orden.Where(Elegible).ToList(); }
             var campos = plan.Beams.Where(b => b.IsSetupField).OrderBy(b => Natural(b.Id)).Concat(tratamiento).ToList();
             var electrones = campos.Where(EsElectrones).ToList();
             campos = campos.Except(electrones).ToList();
