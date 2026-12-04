@@ -120,6 +120,7 @@ namespace CalcIndep.Plugin
             top.Children.Add(new TextBlock { Text = "Mismo punto en todos los campos:", VerticalAlignment = VerticalAlignment.Center });
             var comunes = filas.Where(f => f.Calculable).Select(f => f.Puntos).Aggregate<IEnumerable<string>, IEnumerable<string>>(null, (a, b) => a == null ? b : a.Intersect(b)) ?? new List<string>();
             cbTodos.ItemsSource = comunes.ToList();
+            cbTodos.IsEnabled = comunes.Any(); // sin punto común (p. ej. CI2 en un campo y CI3 en otro) no hay nada que unificar
             cbTodos.SelectionChanged += (s, e) => { var p = cbTodos.SelectedItem as string; if (p != null) foreach (var f in filas.Where(f => f.Calculable && f.Puntos.Contains(p))) f.Punto = p; };
             top.Children.Add(cbTodos);
             DockPanel.SetDock(estado, Dock.Top); izq.Children.Add(estado);
@@ -218,7 +219,7 @@ namespace CalcIndep.Plugin
             var f = grilla.SelectedItem as Fila;
             if (f == null) { vista.Source = null; detalle.Text = ""; return; }
             var j = f.Campo.ControlPoints[0].JawPositions;
-            detalle.Text = "Campo " + f.Id + " · mordazas X " + Math.Round(j.X2 - j.X1, 1) + " × Y " + Math.Round(j.Y2 - j.Y1, 1) + " mm" +
+            detalle.Text = f.Id + " · mordazas X " + Math.Round(j.X2 - j.X1, 1) + " × Y " + Math.Round(j.Y2 - j.Y1, 1) + " mm" +
                 (f.XIso.HasValue ? "\nPunto en el plano del iso: X " + f.XIso + ", Y " + f.ZIso + " mm" : "") +
                 (f.Borde.HasValue ? "\nDistancia al borde de la apertura: " + (f.Borde >= 99 ? "> 5" : f.Borde.ToString()) + " mm" : "");
             using (var bmp = Apertura(f.Campo, f.XIso, f.ZIso, 380))
