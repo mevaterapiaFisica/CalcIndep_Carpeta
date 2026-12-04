@@ -17,6 +17,7 @@ namespace CalcIndep.Plugin
     public static class ImagenesPlan
     {
         const int ESCALA = 2;           // píxeles de salida por voxel de CT
+        const int SUPER = 2;            // sobremuestreo interno (se reduce al final con filtro: líneas suaves)
         const double MARGEN_Z_MM = 50;  // sagital/coronal: cortes a cada lado de los PTV
         const double MARGEN_MM = 15;    // aire alrededor del body en el axial
         // niveles por defecto: % de la prescripción
@@ -117,19 +118,30 @@ namespace CalcIndep.Plugin
             // axial: (a,b)=(i,j) en el corte ck
             vistas.Add(Dibujar(img, dosis, a0, a1, b0, b1, 1.0, false,
                 (a, b) => new[] { a, b, (double)ck },
-                (a, b) => hu(Lim((int)Math.Round(a), img.XSize), Lim((int)Math.Round(b), img.YSize), ck),
+                (a, b) => Bil((i, j) => hu(i, j, ck), a, b, 0, img.XSize - 1, 0, img.YSize - 1),
                 null, estructuras, ck, niveles));
             // sagital: (a,b)=(j,k) en el plano i=ci
             vistas.Add(Dibujar(img, dosis, 0, img.YSize - 1, kMin, kMax, img.ZRes / img.YRes, true,
                 (a, b) => new[] { (double)ci, a, b },
-                (a, b) => hu(ci, Lim((int)Math.Round(a), img.YSize), Lim((int)Math.Round(b), img.ZSize)),
+                (a, b) => Bil((j, k) => hu(ci, j, k), a, b, 0, img.YSize - 1, kMin, kMax),
                 (s, k) => Cruces(s, k, img, false, ci * img.XRes + img.Origin.x), estructuras, -1, niveles));
             // coronal: (a,b)=(i,k) en el plano j=cj
             vistas.Add(Dibujar(img, dosis, 0, img.XSize - 1, kMin, kMax, img.ZRes / img.XRes, true,
                 (a, b) => new[] { a, (double)cj, b },
-                (a, b) => hu(Lim((int)Math.Round(a), img.XSize), cj, Lim((int)Math.Round(b), img.ZSize)),
+                (a, b) => Bil((i, k) => hu(i, cj, k), a, b, 0, img.XSize - 1, kMin, kMax),
                 (s, k) => Cruces(s, k, img, true, cj * img.YRes + img.Origin.y), estructuras, -1, niveles));
             return vistas;
+        }
+
+        // interpolación bilineal de f(i,j) en (a,b) fraccionarios, acotada a [a0,a1]x[b0,b1]
+        static double Bil(Func<int, int, double> f, double a, double b, int a0, int a1, int b0, int b1)
+        {
+            a = Math.Max(a0, Math.Min(a1, a)); b = Math.Max(b0, Math.Min(b1, b));
+            int i = (int)Math.Floor(a), j = (int)Math.Floor(b);
+            int i1 = Math.Min(i + 1, a1), j1 = Math.Min(j + 1, b1);
+            double tx = a - i, ty = b - j;
+            double p = f(i, j) + (f(i1, j) - f(i, j)) * tx, q = f(i, j1) + (f(i1, j1) - f(i, j1)) * tx;
+            return p + (q - p) * ty;
         }
 
         static int Lim(int v, int n) { return Math.Max(0, Math.Min(n - 1, v)); }
@@ -152,6 +164,12 @@ namespace CalcIndep.Plugin
             return r;
         }
 
+        // bloque de n x n píxeles (línea más gruesa)
+        static void Marca(int[] px, int w, int h, int x, int y, int n, int col)
+        {
+            for (int dy = 0; dy < n && y + dy < h; dy++) for (int dx = 0; dx < n && x + dx < w; dx++) px[(y + dy) * w + x + dx] = col;
+        }
+
         // Dibuja el plano [a0..a1]x[b0..b1] (índices de voxel). mapa(a,b)->(i,j,k) fraccionarios; ct(a,b)->HU.
         // invertirB: z hacia arriba (sagital/coronal). escalaB: alto del voxel relativo al ancho. cruces != null: máscara de estructuras por intersección de contornos axiales.
         static byte[] Dibujar(VMS.TPS.Common.Model.API.Image img, Dosis dosis, int a0, int a1, int b0, int b1, double escalaB, bool invertirB,
@@ -159,12 +177,13 @@ namespace CalcIndep.Plugin
             Func<Structure, int, List<double>> cruces, List<Structure> estructuras, int kAxial, double[] niveles)
         {
             int na = a1 - a0 + 1, nb = b1 - b0 + 1;
-            int w = na * ESCALA, h = (int)Math.Round(nb * escalaB * ESCALA);
+            int E = ESCALA * SUPER;
+            int w = na * E, h = (int)Math.Round(nb * escalaB * E); h -= h % SUPER;
             var px = new int[w * h];
             var lv = new int[w * h];
             var colores = Colorear(niveles.Length);
-            Func<int, double> aDe = x => a0 + (x + 0.5) / ESCALA - 0.5;
-            Func<int, double> bDe = y => invertirB ? b1 - (y + 0.5) / (escalaB * ESCALA) + 0.5 : b0 + (y + 0.5) / (escalaB * ESCALA) - 0.5;
+            Func<int, double> aDe = x => a0 + (x + 0.5) / E - 0.5;
+            Func<int, double> bDe = y => invertirB ? b1 - (y + 0.5) / (escalaB * E) + 0.5 : b0 + (y + 0.5) / (escalaB * E) - 0.5;
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
@@ -183,39 +202,45 @@ namespace CalcIndep.Plugin
                     int l = lv[y * w + x], r = lv[y * w + x + 1], d = lv[(y + 1) * w + x];
                     int mx = Math.Max(l, Math.Max(r, d)), mn = Math.Min(l, Math.Min(r, d));
                     if (mx == mn) continue;
-                    var col = colores[mx - 1].ToArgb();
-                    px[y * w + x] = col; px[y * w + x + 1] = col; px[(y + 1) * w + x] = col;
+                    Marca(px, w, h, x, y, 3, colores[mx - 1].ToArgb());
                 }
             // contornos de estructuras en sagital/coronal: máscara por plano axial, borde en píxeles de salida
             if (cruces != null)
                 foreach (var s in estructuras)
                 {
-                    var masc = new bool[na, nb];
+                    var masc = new double[na, nb]; // cobertura de cada voxel por el interior (0..1), luego se interpola
                     for (int k = b0; k <= b1; k++)
                     {
                         var c = cruces(s, k);
                         for (int n = 0; n + 1 < c.Count; n += 2)
-                            for (int a = Math.Max(a0, (int)Math.Ceiling(c[n])); a <= Math.Min(a1, (int)Math.Floor(c[n + 1])); a++) masc[a - a0, k - b0] = true;
+                            for (int a = Math.Max(a0, (int)Math.Floor(c[n] + 0.5)); a <= Math.Min(a1, (int)Math.Ceiling(c[n + 1] - 0.5)); a++)
+                                masc[a - a0, k - b0] += Math.Max(0, Math.Min(a + 0.5, c[n + 1]) - Math.Max(a - 0.5, c[n]));
                     }
                     int col = Color.FromArgb(s.Color.R, s.Color.G, s.Color.B).ToArgb();
-                    Func<int, int, bool> dentro = (x, y) =>
-                    {
-                        int a = Math.Max(0, Math.Min(na - 1, (int)Math.Round(aDe(x)) - a0));
-                        int b = Math.Max(0, Math.Min(nb - 1, (int)Math.Round(bDe(y)) - b0));
-                        return masc[a, b];
-                    };
+                    // interior = cobertura interpolada >= 0.5 (borde suave entre cortes)
+                    var dentro = new bool[w * h];
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                            dentro[y * w + x] = Bil((i, j) => masc[i, j], aDe(x) - a0, bDe(y) - b0, 0, na - 1, 0, nb - 1) >= 0.5;
                     for (int y = 0; y < h - 1; y++)
                         for (int x = 0; x < w - 1; x++)
                         {
-                            bool i = dentro(x, y);
-                            if (i != dentro(x + 1, y) || i != dentro(x, y + 1)) { px[y * w + x] = col; px[y * w + x + 1] = col; }
+                            bool i = dentro[y * w + x];
+                            if (i != dentro[y * w + x + 1] || i != dentro[(y + 1) * w + x]) Marca(px, w, h, x, y, 2, col);
                         }
                 }
-            using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
+            using (var grande = new Bitmap(w, h, PixelFormat.Format32bppArgb))
+            using (var bmp = new Bitmap(w / SUPER, h / SUPER, PixelFormat.Format32bppArgb))
             {
-                var bd = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+                var bd = grande.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
                 Marshal.Copy(px, 0, bd.Scan0, px.Length);
-                bmp.UnlockBits(bd);
+                grande.UnlockBits(bd);
+                using (var g0 = Graphics.FromImage(bmp))
+                {
+                    g0.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g0.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                    g0.DrawImage(grande, new Rectangle(0, 0, bmp.Width, bmp.Height), 0, 0, w, h, GraphicsUnit.Pixel);
+                }
                 // contornos axiales como polígonos
                 if (kAxial >= 0)
                     using (var gr = Graphics.FromImage(bmp))
