@@ -9,6 +9,7 @@ namespace VMS.TPS
     {
         public void Execute(ScriptContext context)
         {
+            if (context.CurrentUser != null) CalcIndep.Plugin.EtapaCI.Usuario = context.CurrentUser.Name ?? context.CurrentUser.Id;
             if (context.PlanSetup == null)
             {
                 // plan abierto como suma: solo informe (los demás módulos son por plan)

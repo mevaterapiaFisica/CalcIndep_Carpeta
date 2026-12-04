@@ -43,6 +43,7 @@ Usuario: físico médico de Mevaterapia; prueba en Eclipse 13.6 real y pasa capt
 ## Pendientes (orden sugerido)
 1. HECHO `prueba12` (probada 2026-12-04): imágenes JPEG q90 (PDF mucho más liviano), máscara de estructuras suavizada ([1 2 1]) y evaluada solo en su caja. Imágenes OK. PENDIENTE (más adelante): reducir tiempo de generación, sigue ~40 s (era 12 s antes del sobremuestreo). Ideas: `SUPER`/`ESCALA` más bajos, `dosis.En` y `Bil` por píxel (delegados) → precalcular por fila/grilla, paralelizar, dibujar isodosis a resolución menor.
 1b. PENDIENTE Informe: al cambiar la dosis prescripta (dosis total) en la ventana, los niveles de isodosis sugeridos (107/100/95/80/50 %) deben recalcularse/actualizarse solos.
+2b. HECHO sin probar (`bin/prueba17/`): informe del CI nuevo en `EtapaCI.cs` (ventana única: tabla viva, punto de referencia por campo o para todos, resumen general, vista de la apertura con el punto, PDF + `_CI.txt`). Verificar en Eclipse orientación/signo del dibujo de apertura (X/Y del punto) y el PDF. Falta impresión directa (se imprime el PDF).
 2. Informe: presets de isodosis para casos conocidos (cabeza y cuello 3 niveles, canal anal 3 etapas, etc.) — el usuario pidió dejarlo para cuando todo esté funcional; selección de estructuras por defecto según flujo; unificar con `crearInforme`/`crearInformeSuma` del viejo (código muerto en gran parte).
 3. Informe del CI (PDF/impresión de ReporteCI, dibujo del campo) — hoy solo en el programa viejo.
 4. Guardar imágenes (DRR), DICOM, Sitramed helper, PlanSum en las otras etapas (hoy solo informe).

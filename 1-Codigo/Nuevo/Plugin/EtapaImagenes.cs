@@ -108,7 +108,7 @@ namespace CalcIndep.Plugin
         }
 
         // ejes y marcas cada cm (largas cada 5 cm) alrededor del centro, ya con la rotación del colimador aplicada
-        static void Reglilla(Graphics g, int w, int h, double cx, double cy)
+        internal static void Reglilla(Graphics g, int w, int h, double cx, double cy)
         {
             using (var p = new Pen(Color.Yellow, 1))
             {
@@ -136,7 +136,7 @@ namespace CalcIndep.Plugin
             return b;
         }
 
-        static void Laminas(Graphics g, Beam campo, float[,] L, double y1mm, double y2mm, double cx, double cy, Pen pen)
+        internal static void Laminas(Graphics g, Beam campo, float[,] L, double y1mm, double y2mm, double cx, double cy, Pen pen)
         {
             int n = L.GetLength(1);
             var by = BordesLaminas(campo, n);

@@ -110,6 +110,13 @@ namespace CalcIndep.Core
         // del campo, 99 = a más de 5 mm. Con el punto en el borde la UM indep cambia mucho con 1 mm de diferencia en la apertura.
         public static double Calcular(CIFotonesEntrada e, out double xCalc, out double zCalc, out double distBordeMm)
         {
+            double xi, zi;
+            return Calcular(e, out xCalc, out zCalc, out distBordeMm, out xi, out zi);
+        }
+
+        // xIso/zIso: posición (mm) del punto en el plano del isocentro, en coordenadas X/Y del campo (para dibujarlo sobre la apertura)
+        public static double Calcular(CIFotonesEntrada e, out double xCalc, out double zCalc, out double distBordeMm, out double xIso, out double zIso)
+        {
             Tablas t;
             if (!porEnergia.TryGetValue(e.Energia, out t)) throw new NotSupportedException("Energía sin tablas de CI: " + e.Energia);
             if (t.Oar == null) throw new NotSupportedException("CI de SRS no disponible: falta la tabla de perfiles fuera de eje (OAR) del 6X-SRS.");
@@ -143,7 +150,7 @@ namespace CalcIndep.Core
 
             double tpr = e.Tpr2010;
             var poli = new double[] { 1, tpr, Math.Pow(tpr, 2), Math.Pow(tpr, 3), Math.Pow(tpr, 4), Math.Pow(tpr, 5) };
-            return UmIndep(poli, t, e, X1, X2, Y1, Y2, fieldTr, xc, yc, zc, out distBordeMm);
+            return UmIndep(poli, t, e, X1, X2, Y1, Y2, fieldTr, xc, yc, zc, out distBordeMm, out xIso, out zIso);
         }
 
         // Transmisión acumulada del MLC ponderada por el meterset de cada CP; recorte a la apertura de las mordazas.
@@ -226,7 +233,7 @@ namespace CalcIndep.Core
                     fieldTr[i, j] = stt[fieldTr.GetLength(0) - i - 1] * fieldTr[i, j];
         }
 
-        static double UmIndep(double[] poli, Tablas t, CIFotonesEntrada e, double X1, double X2, double Y1, double Y2, float[,] trMlc, double xCalc, double yCalc, double zCalc, out double distBordeMm)
+        static double UmIndep(double[] poli, Tablas t, CIFotonesEntrada e, double X1, double X2, double Y1, double Y2, float[,] trMlc, double xCalc, double yCalc, double zCalc, out double distBordeMm, out double xIsoOut, out double zIsoOut)
         {
             double prof = DFI + yCalc - e.Dfp;
             double profCm = prof / 10;
@@ -249,6 +256,7 @@ namespace CalcIndep.Core
             // Campo conformado asimétrico
             double xIso = Math.Round(xCalc * DFI / (e.Dfp + prof));
             double zIso = Math.Round(zCalc * DFI / (e.Dfp + prof));
+            xIsoOut = xIso; zIsoOut = zIso;
             double dosisMlc = 0;
             for (int i = 0; i < Math.Ceiling(X1 + X2); i++)
                 for (int j = 0; j < Math.Ceiling(Y1 + Y2); j++)
