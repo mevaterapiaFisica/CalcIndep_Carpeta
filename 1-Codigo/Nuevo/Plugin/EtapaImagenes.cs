@@ -25,7 +25,11 @@ namespace CalcIndep.Plugin
             var eq = Equipos.Buscar(plan.Beams.First().TreatmentUnit.Id);
             if (legacy == null || eq == null || !eq.GuardaImagenes) { MessageBox.Show(owner, "Este equipo no guarda imágenes.", "Guardar imágenes"); return; }
 
-            var campos = plan.Beams.OrderBy(b => !b.IsSetupField).ThenBy(b => Natural(b.Id)).Where(Elegible).ToList();
+            // setup primero (orden de ESAPI); los de tratamiento en el orden real que elige el usuario (ESAPI solo conoce el de creación)
+            var orden = new OrdenCamposVentana(plan) { Owner = owner };
+            var tratamiento = plan.Beams.Where(b => !b.IsSetupField && Elegible(b)).ToList();
+            if (tratamiento.Count > 1) { if (orden.ShowDialog() != true) return; tratamiento = orden.Orden.Where(Elegible).ToList(); }
+            var campos = plan.Beams.Where(b => b.IsSetupField).OrderBy(b => Natural(b.Id)).Concat(tratamiento).ToList();
             var electrones = campos.Where(EsElectrones).ToList();
             campos = campos.Except(electrones).ToList();
             var sinDrr = campos.Where(b => b.ReferenceImage == null).Select(b => b.Id).ToList();
@@ -48,7 +52,7 @@ namespace CalcIndep.Plugin
             catch (Exception ex) { Mouse(false); MessageBox.Show(owner, "No se pudieron guardar las imágenes:\n" + ex, "Guardar imágenes"); }
         }
 
-        // orden natural por ID (Campo 2 < Campo 10); ESAPI no expone el orden de tratamiento, solo el de creación
+        // orden natural por ID (Campo 2 < Campo 10), solo para los campos de setup
         static string Natural(string id) { return System.Text.RegularExpressions.Regex.Replace(id, @"\d+", m => m.Value.PadLeft(8, '0')); }
         static void Mouse(bool espera) { System.Windows.Input.Mouse.OverrideCursor = espera ? System.Windows.Input.Cursors.Wait : null; }
         static string Limpio(string s) { return string.Join("_", s.Split(Path.GetInvalidFileNameChars())); }
