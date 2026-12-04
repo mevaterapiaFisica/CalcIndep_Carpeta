@@ -22,7 +22,7 @@ namespace CalcIndep.Plugin
     // Pendiente: generar las imágenes desde ESAPI, PlanSum, y reemplazar el diálogo de estructuras por una selección por defecto del flujo.
     public class EtapaInforme : Window
     {
-        static string RutaPrograma { get { return Path.GetDirectoryName(CalcIndep_Carpeta.Haz.pathEnergias); } }
+        internal static string RutaPrograma { get { return Path.GetDirectoryName(CalcIndep_Carpeta.Haz.pathEnergias); } }
 
         readonly Patient paciente;
         readonly PlanningItem plan;          // plan o suma de planes

@@ -27,7 +27,7 @@ Usuario: físico médico de Mevaterapia; prueba en Eclipse 13.6 real y pasa capt
 | Corrimientos | Probado en 13.6: 1 iso, 2 isos con el primero en ref, FFS. Iguales al viejo. |
 | CI fotones | Portado a Core; 601/601 campos idénticos al programa actual. Ventana `EtapaCI`; aviso en rojo si el punto está a ≤3 mm del borde del campo (alta sensibilidad por kernel 1/R y MLC). Cuña física: no se usa en ningún centro (no hace falta probar); dinámica sí en algunos. SRS: el programa viejo nunca anduvo (falta tabla OAR de Golden Data) → Core avisa en vez de dar número. Electrones: CI externo (MATLAB). |
 | Informe | Probado en 13.6 con plan VMAT (pelvis) y con PlanSum (2 planes). Ver abajo. |
-| Guardar imágenes (DRR) | Pendiente (cast PlanSum, electrones, overflow de píxel, láminas según MLC real). |
+| Guardar imágenes (DRR) | `EtapaImagenes.cs` + botón en `Ventana`. Compila (`bin/prueba13/`), PENDIENTE probar en 13.6 y comparar PNG contra el programa viejo (sentido de giro del colimador, láminas, reglilla). Corregido: sin desborde de píxel, electrones se saltan (no cortan), láminas según nº de pares / `Beam.MLC.Model` (Millennium o HD120), solo campos elegibles sin DRR abortan. Pendiente: PlanSum (Script.cs solo abre Informe), eje = centro de imagen (como el viejo). |
 | DICOM (DicomExtract) | Pendiente: unificar las 3 variantes de mover/renombrar, configurado por equipo. |
 
 ## Informe (último trabajo)

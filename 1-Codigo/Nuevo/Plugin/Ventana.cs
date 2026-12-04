@@ -68,6 +68,9 @@ namespace CalcIndep.Plugin
             btnInforme = new Button { Content = "Informe...", Width = 120, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
             btnInforme.Click += (s, e) => EtapaInforme.Ejecutar(paciente, plan, (Tecnica)cbTecnica.SelectedItem, this);
             panel.Children.Add(btnInforme);
+            btnImg = new Button { Content = "Guardar imágenes...", Width = 150, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
+            btnImg.Click += (s, e) => EtapaImagenes.Ejecutar(paciente, plan, this);
+            panel.Children.Add(btnImg);
             var cerrar = new Button { Content = "Cerrar", Width = 90, HorizontalAlignment = HorizontalAlignment.Right };
             cerrar.Click += (s, e) => Close();
             panel.Children.Add(cerrar);
@@ -75,7 +78,7 @@ namespace CalcIndep.Plugin
             Refrescar();
         }
 
-        Button btnPpf, btnCorr, btnCi, btnInforme;
+        Button btnPpf, btnCorr, btnCi, btnInforme, btnImg;
 
         void Refrescar()
         {
@@ -86,6 +89,7 @@ namespace CalcIndep.Plugin
             if (btnCorr != null) btnCorr.IsEnabled = flujo.Single(e => e.Etapa == Etapa.Corrimientos).Modo != Modo.NoAplica && flujo.Single(e => e.Etapa == Etapa.Corrimientos).Habilitada;
             if (btnCi != null) { var ci = flujo.Single(e => e.Etapa == Etapa.CalculoIndep); btnCi.IsEnabled = ci.Modo != Modo.NoAplica && ci.Habilitada; }
             if (btnInforme != null) { var inf = flujo.Single(e => e.Etapa == Etapa.Informe); btnInforme.IsEnabled = inf.Modo != Modo.NoAplica && inf.Habilitada; }
+            if (btnImg != null) { var im = flujo.Single(e => e.Etapa == Etapa.Imagenes); btnImg.IsEnabled = im.Modo != Modo.NoAplica && im.Habilitada; }
             if (btnPpf != null) btnPpf.IsEnabled = flujo.Single(e => e.Etapa == Etapa.Ppf).Habilitada && equipo != null;
         }
 
