@@ -37,10 +37,11 @@ Usuario: físico médico de Mevaterapia; prueba en Eclipse 13.6 real y pasa capt
 - Si hay exactamente 3 capturas del paciente en `<programa>\Imagenes` (por orden de nombre: axial, sagital, coronal) se usan en lugar de generarlas.
 - MigraDoc/PDFsharp 1.32 NO muestra imágenes `base64:`; se pasan como archivos temporales (se borran al terminar).
 - Bandas blancas verticales en el sagital = camilla del tomógrafo (no es problema).
-- Última versión generada: `Plugin/bin/prueba11/` (suavizado de curvas sag/cor): PENDIENTE de que el usuario la pruebe. Si tarda mucho o las líneas siguen escalonadas: bajar `SUPER`/subir `ESCALA` en `ImagenesPlan.cs` (cuestan tiempo).
+- Última versión generada y probada: `Plugin/bin/prueba12/`. Imágenes se guardan como JPEG q90 (temporales `.jpg`). Tiempo ~40 s (ver pendiente 1).
 
 ## Pendientes (orden sugerido)
-1. Probar `prueba11` (suavizado de isodosis/contornos en coronal y sagital; tiempo de generación).
+1. HECHO `prueba12` (probada 2026-12-04): imágenes JPEG q90 (PDF mucho más liviano), máscara de estructuras suavizada ([1 2 1]) y evaluada solo en su caja. Imágenes OK. PENDIENTE (más adelante): reducir tiempo de generación, sigue ~40 s (era 12 s antes del sobremuestreo). Ideas: `SUPER`/`ESCALA` más bajos, `dosis.En` y `Bil` por píxel (delegados) → precalcular por fila/grilla, paralelizar, dibujar isodosis a resolución menor.
+1b. PENDIENTE Informe: al cambiar la dosis prescripta (dosis total) en la ventana, los niveles de isodosis sugeridos (107/100/95/80/50 %) deben recalcularse/actualizarse solos.
 2. Informe: presets de isodosis para casos conocidos (cabeza y cuello 3 niveles, canal anal 3 etapas, etc.) — el usuario pidió dejarlo para cuando todo esté funcional; selección de estructuras por defecto según flujo; unificar con `crearInforme`/`crearInformeSuma` del viejo (código muerto en gran parte).
 3. Informe del CI (PDF/impresión de ReporteCI, dibujo del campo) — hoy solo en el programa viejo.
 4. Guardar imágenes (DRR), DICOM, Sitramed helper, PlanSum en las otras etapas (hoy solo informe).

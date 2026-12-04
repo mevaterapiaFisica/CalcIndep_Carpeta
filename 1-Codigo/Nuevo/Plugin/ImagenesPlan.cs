@@ -216,11 +216,35 @@ namespace CalcIndep.Plugin
                             for (int a = Math.Max(a0, (int)Math.Floor(c[n] + 0.5)); a <= Math.Min(a1, (int)Math.Ceiling(c[n + 1] - 0.5)); a++)
                                 masc[a - a0, k - b0] += Math.Max(0, Math.Min(a + 0.5, c[n + 1]) - Math.Max(a - 0.5, c[n]));
                     }
+                    // suavizado [1 2 1]/4 (2 pasadas, en ambos ejes): quita la escalera entre cortes
+                    for (int pasada = 0; pasada < 2; pasada++)
+                    {
+                        var t = (double[,])masc.Clone();
+                        for (int i = 0; i < na; i++)
+                            for (int j = 0; j < nb; j++)
+                                masc[i, j] = (t[Math.Max(i - 1, 0), j] + 2 * t[i, j] + t[Math.Min(i + 1, na - 1), j]) / 4;
+                        t = (double[,])masc.Clone();
+                        for (int i = 0; i < na; i++)
+                            for (int j = 0; j < nb; j++)
+                                masc[i, j] = (t[i, Math.Max(j - 1, 0)] + 2 * t[i, j] + t[i, Math.Min(j + 1, nb - 1)]) / 4;
+                    }
+                    // caja de píxeles donde la máscara no es nula (el resto no se evalúa: ahorra tiempo)
+                    int ya = h, yb = -1, xa = w, xb = -1;
+                    for (int i = 0; i < na; i++)
+                        for (int j = 0; j < nb; j++)
+                            if (masc[i, j] > 0.01)
+                            {
+                                int x0 = (int)((i - 1.5) * E), x1 = (int)((i + 1.5) * E) + 1;
+                                int jj = invertirB ? (b1 - (j + b0)) : j; // fila aprox. en voxeles desde arriba
+                                int y0 = (int)((jj - 1.5) * escalaB * E), y1 = (int)((jj + 1.5) * escalaB * E) + 1;
+                                xa = Math.Min(xa, x0); xb = Math.Max(xb, x1); ya = Math.Min(ya, y0); yb = Math.Max(yb, y1);
+                            }
+                    xa = Math.Max(0, xa); ya = Math.Max(0, ya); xb = Math.Min(w - 1, xb); yb = Math.Min(h - 1, yb);
                     int col = Color.FromArgb(s.Color.R, s.Color.G, s.Color.B).ToArgb();
                     // interior = cobertura interpolada >= 0.5 (borde suave entre cortes)
                     var dentro = new bool[w * h];
-                    for (int y = 0; y < h; y++)
-                        for (int x = 0; x < w; x++)
+                    for (int y = ya; y <= yb; y++)
+                        for (int x = xa; x <= xb; x++)
                             dentro[y * w + x] = Bil((i, j) => masc[i, j], aDe(x) - a0, bDe(y) - b0, 0, na - 1, 0, nb - 1) >= 0.5;
                     for (int y = 0; y < h - 1; y++)
                         for (int x = 0; x < w - 1; x++)
@@ -271,7 +295,14 @@ namespace CalcIndep.Plugin
                             gr.DrawString(niveles[i].ToString("0.#"), fuente, Brushes.White, x0 + 38, y0 + 4 + r * fila);
                         }
                     }
-                using (var ms = new MemoryStream()) { bmp.Save(ms, ImageFormat.Png); return ms.ToArray(); }
+                // JPEG q90: imagen de CT en grises, ~3-4 veces más liviana que PNG de 32 bits
+                var jpg = ImageCodecInfo.GetImageEncoders().First(e => e.FormatID == ImageFormat.Jpeg.Guid);
+                using (var ep = new EncoderParameters(1))
+                using (var ms = new MemoryStream())
+                {
+                    ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 90L);
+                    bmp.Save(ms, jpg, ep); return ms.ToArray();
+                }
             }
         }
     }

@@ -134,7 +134,7 @@ namespace CalcIndep.Plugin
         readonly List<string> temporales = new List<string>();
         string Temporal(byte[] png)
         {
-            string f = Path.Combine(Path.GetTempPath(), "calcindep_" + Guid.NewGuid().ToString("N") + ".png");
+            string f = Path.Combine(Path.GetTempPath(), "calcindep_" + Guid.NewGuid().ToString("N") + ".jpg");
             File.WriteAllBytes(f, png); temporales.Add(f); return f;
         }
 
