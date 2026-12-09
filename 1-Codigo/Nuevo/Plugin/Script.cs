@@ -12,7 +12,7 @@ namespace VMS.TPS
             if (context.CurrentUser != null) CalcIndep.Plugin.EtapaCI.Usuario = context.CurrentUser.Name ?? context.CurrentUser.Id;
             if (context.PlanSetup == null)
             {
-                // plan abierto como suma: solo informe (los demás módulos son por plan)
+                // plan abierto como suma: ventana con los planes (cada uno con la ventana normal) e informe de la suma
                 var sumas = context.PlanSumsInScope.ToList();
                 if (sumas.Count == 0) { MessageBox.Show("Abrir un plan o una suma de planes antes de lanzar el script.", "Armado de carpeta"); return; }
                 var suma = sumas[0];
@@ -29,7 +29,7 @@ namespace VMS.TPS
                     if (w.ShowDialog() != true) return;
                     suma = sumas[lista.SelectedIndex];
                 }
-                CalcIndep.Plugin.EtapaInforme.Ejecutar(context.Patient, suma, CalcIndep.Plugin.EtapaInforme.TecnicaDe(suma), null);
+                new CalcIndep.Plugin.VentanaSuma(context.Patient, suma).ShowDialog();
                 return;
             }
             new CalcIndep.Plugin.Ventana(context.Patient, context.PlanSetup).ShowDialog();

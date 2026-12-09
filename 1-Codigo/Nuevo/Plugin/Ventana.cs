@@ -17,6 +17,7 @@ namespace CalcIndep.Plugin
         readonly PlanSetup plan;
         readonly PlanInfo info;
         readonly Equipo equipo;
+        readonly bool enSuma; // el plan se abrió desde una suma: DICOM va en subcarpeta por plan
         readonly ComboBox cbTecnica = new ComboBox { Margin = new Thickness(0, 4, 0, 4) };
         readonly CheckBox chkLuna = new CheckBox { Content = "Enviar a Luna (SGRT)", Margin = new Thickness(0, 2, 0, 2) };
         readonly CheckBox chkIgrt = new CheckBox { Content = "IGRT (selección manual)", Margin = new Thickness(0, 2, 0, 2) };
@@ -24,13 +25,14 @@ namespace CalcIndep.Plugin
 
         readonly TextBox txtChequeos = new TextBox { IsReadOnly = true, Height = 110, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
-        public Ventana(Patient paciente, PlanSetup plan)
+        public Ventana(Patient paciente, PlanSetup plan, bool enSuma = false)
         {
+            this.enSuma = enSuma;
             this.paciente = paciente;
             this.plan = plan;
             info = LectorPlan.Leer(plan);
             equipo = Equipos.Buscar(info.EquipoId);
-            Title = "Armado de carpeta (versión nueva, esqueleto)";
+            Title = "Armado de carpeta (versión nueva)" + (enSuma ? " - plan de una suma" : "");
             Width = 640; Height = 700;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
@@ -73,7 +75,7 @@ namespace CalcIndep.Plugin
             btnImg.Click += (s, e) => EtapaImagenes.Ejecutar(paciente, plan, this, PedirOrden);
             panel.Children.Add(btnImg);
             btnDicom = new Button { Content = "DICOM...", Width = 120, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
-            btnDicom.Click += (s, e) => EtapaDicom.Ejecutar(paciente, plan, this);
+            btnDicom.Click += (s, e) => EtapaDicom.Ejecutar(paciente, plan, this, enSuma);
             panel.Children.Add(btnDicom);
             var cerrar = new Button { Content = "Cerrar", Width = 90, HorizontalAlignment = HorizontalAlignment.Right };
             cerrar.Click += (s, e) => Close();
