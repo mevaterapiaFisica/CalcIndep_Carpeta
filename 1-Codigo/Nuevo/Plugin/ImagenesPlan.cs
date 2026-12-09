@@ -101,6 +101,7 @@ namespace CalcIndep.Plugin
             // HU = lineal en el valor crudo: 2 llamadas a ESAPI en vez de una por muestra (y permite paralelizar)
             double hu0 = img.VoxelToDisplayValue(0), huP = img.VoxelToDisplayValue(1) - hu0;
             Func<int, int, int, double> hu = (i, j, k) => hu0 + huP * cortes[k][i, j];
+            int xs = img.XSize, ys = img.YSize; // ESAPI solo en el hilo de UI: los lambdas del Parallel.For usan solo locales
 
             // recorte axial: body del corte ck
             int a0 = 0, a1 = img.XSize - 1, b0 = 0, b1 = img.YSize - 1;
@@ -121,17 +122,17 @@ namespace CalcIndep.Plugin
             // axial: (a,b)=(i,j) en el corte ck
             vistas.Add(Dibujar(img, dosis, a0, a1, b0, b1, 1.0, false,
                 (a, b) => new[] { a, b, (double)ck },
-                (a, b) => Bil((i, j) => hu(i, j, ck), a, b, 0, img.XSize - 1, 0, img.YSize - 1),
+                (a, b) => Bil((i, j) => hu(i, j, ck), a, b, 0, xs - 1, 0, ys - 1),
                 null, estructuras, ck, niveles));
             // sagital: (a,b)=(j,k) en el plano i=ci
             vistas.Add(Dibujar(img, dosis, 0, img.YSize - 1, kMin, kMax, img.ZRes / img.YRes, true,
                 (a, b) => new[] { (double)ci, a, b },
-                (a, b) => Bil((j, k) => hu(ci, j, k), a, b, 0, img.YSize - 1, kMin, kMax),
+                (a, b) => Bil((j, k) => hu(ci, j, k), a, b, 0, ys - 1, kMin, kMax),
                 (s, k) => Cruces(s, k, img, false, ci * img.XRes + img.Origin.x), estructuras, -1, niveles));
             // coronal: (a,b)=(i,k) en el plano j=cj
             vistas.Add(Dibujar(img, dosis, 0, img.XSize - 1, kMin, kMax, img.ZRes / img.XRes, true,
                 (a, b) => new[] { a, (double)cj, b },
-                (a, b) => Bil((i, k) => hu(i, cj, k), a, b, 0, img.XSize - 1, kMin, kMax),
+                (a, b) => Bil((i, k) => hu(i, cj, k), a, b, 0, xs - 1, kMin, kMax),
                 (s, k) => Cruces(s, k, img, true, cj * img.YRes + img.Origin.y), estructuras, -1, niveles));
             return vistas;
         }
@@ -193,6 +194,7 @@ namespace CalcIndep.Plugin
             var colores = Colorear(niveles.Length);
             Func<int, double> aDe = x => a0 + (x + 0.5) / E - 0.5;
             Func<int, double> bDe = y => invertirB ? b1 - (y + 0.5) / (escalaB * E) + 0.5 : b0 + (y + 0.5) / (escalaB * E) - 0.5;
+            double ox = img.Origin.x, oy = img.Origin.y, oz = img.Origin.z, xr = img.XRes, yr = img.YRes, zr = img.ZRes; // ESAPI tiene afinidad de hilo
             System.Threading.Tasks.Parallel.For(0, h, y =>
             {
                 for (int x = 0; x < w; x++)
@@ -201,7 +203,7 @@ namespace CalcIndep.Plugin
                     int g = (int)Math.Max(0, Math.Min(255, (ct(a, b) + 160) / 400.0 * 255)); // ventana 400 / nivel 40
                     px[y * w + x] = Color.FromArgb(g, g, g).ToArgb();
                     var m = mapa(a, b);
-                    double rel = dosis.En(img.Origin.x + m[0] * img.XRes, img.Origin.y + m[1] * img.YRes, img.Origin.z + m[2] * img.ZRes);
+                    double rel = dosis.En(ox + m[0] * xr, oy + m[1] * yr, oz + m[2] * zr);
                     int n = 0; while (n < niveles.Length && rel >= niveles[n]) n++;
                     lv[y * w + x] = n;
                 }
