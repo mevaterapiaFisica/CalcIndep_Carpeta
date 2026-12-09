@@ -31,6 +31,7 @@ namespace CalcIndep.Plugin
             public List<double[]> Contorno;   // puntos sobre la piel (null = corte)
             public double[] Entrada;          // donde el eje entra en la piel
             public bool Calculado;
+            public double Az = 25, El = 10, Ancho = 450; // vista propia de cada campo
         }
 
         // ---------- geometría ----------
@@ -316,7 +317,8 @@ namespace CalcIndep.Plugin
             var sAz = slider("", -90, 90, 25); var sEl = slider("", -70, 70, 10); var sZoom = slider("", 200, 900, 450);
             var img = new System.Windows.Controls.Image { Width = W, Height = H, Stretch = System.Windows.Media.Stretch.Uniform };
             var estado = new TextBlock { Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
-            Func<Campo, Bitmap> dibujar = c => { Calcular(malla, c); return Render(malla, c, sAz.Value, sEl.Value, sZoom.Value, W, H); };
+            Func<Campo, Bitmap> dibujar = c => { Calcular(malla, c); return Render(malla, c, c.Az, c.El, c.Ancho, W, H); };
+            bool cargando = false; // al cambiar de campo se cargan sus deslizadores sin pisar los valores
             bool pendiente = false;
             Action refrescar = () =>
             {
@@ -331,8 +333,20 @@ namespace CalcIndep.Plugin
                     finally { System.Windows.Input.Mouse.OverrideCursor = null; }
                 }), System.Windows.Threading.DispatcherPriority.Background);
             };
-            lista.SelectionChanged += (s, e) => refrescar();
-            sAz.ValueChanged += (s, e) => refrescar(); sEl.ValueChanged += (s, e) => refrescar(); sZoom.ValueChanged += (s, e) => refrescar();
+            lista.SelectionChanged += (s, e) =>
+            {
+                if (lista.SelectedIndex < 0) return;
+                var c = filas[lista.SelectedIndex].Item3;
+                cargando = true; sAz.Value = c.Az; sEl.Value = c.El; sZoom.Value = c.Ancho; cargando = false;
+                refrescar();
+            };
+            Action cambio = () =>
+            {
+                if (cargando || lista.SelectedIndex < 0) return;
+                var c = filas[lista.SelectedIndex].Item3; c.Az = sAz.Value; c.El = sEl.Value; c.Ancho = sZoom.Value;
+                refrescar();
+            };
+            sAz.ValueChanged += (s, e) => cambio(); sEl.ValueChanged += (s, e) => cambio(); sZoom.ValueChanged += (s, e) => cambio();
 
             int guardadas = 0;
             var ok = new Button { Content = "Guardar tildados", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 8, 0, 0) };
