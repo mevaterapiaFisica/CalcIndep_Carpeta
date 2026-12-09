@@ -89,8 +89,16 @@ namespace CalcIndep.Plugin
             panel.Children.Add(cbCentro);
             panel.Children.Add(new TextBlock { Text = "Curvas de isodosis [cGy] (separadas por coma; por defecto 107/100/95/80/50 % de la prescripción):" , TextWrapping = TextWrapping.Wrap });
             double presc = double.Parse(txtDosis.Text, System.Globalization.CultureInfo.InvariantCulture);
-            txtNiveles.Text = string.Join(", ", ImagenesPlan.PorcentajesDefecto.Select(x => Math.Round(x * presc / 100).ToString("0")));
+            Func<double, string> sugeridos = p => string.Join(", ", ImagenesPlan.PorcentajesDefecto.Select(x => Math.Round(x * p / 100).ToString("0")));
+            string auto = txtNiveles.Text = sugeridos(presc);
             panel.Children.Add(txtNiveles);
+            // al cambiar la dosis se actualizan las isodosis sugeridas, salvo que el usuario ya las haya editado
+            txtDosis.TextChanged += (s, e) =>
+            {
+                double p;
+                if (txtNiveles.Text != auto || !double.TryParse(txtDosis.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out p) || p <= 0) return;
+                auto = txtNiveles.Text = sugeridos(p);
+            };
 
             var generar = new Button { Content = "Generar PDF", Width = 110, Margin = new Thickness(0, 10, 8, 0) };
             generar.Click += (s, e) => Generar();
