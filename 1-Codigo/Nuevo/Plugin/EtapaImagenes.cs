@@ -44,9 +44,14 @@ namespace CalcIndep.Plugin
                         bmp.Save(Path.Combine(carpeta, (++n) + "_" + Limpio(b.Id) + ".png"), ImageFormat.Png);
                 Mouse(false);
 
+                // posicionamiento 3D: automático (ventana directa) en mama y electrones; en el resto se pregunta
+                bool auto = DetectorTecnica.EsMama(LectorPlan.Leer(plan)) || electrones.Count > 0;
+                int pos = 0;
+                if (auto || MessageBox.Show(owner, "¿Generar imágenes de posicionamiento 3D?", "Guardar imágenes", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                    pos = Posicionamiento.Ejecutar(plan, carpeta, auto, owner);
                 int extras = Extras(paciente, carpeta, owner);
                 string aviso = electrones.Count > 0 ? "\nElectrones sin DRR (no se extraen): " + string.Join(", ", electrones.Select(b => b.Id)) : "";
-                MessageBox.Show(owner, "Se guardaron " + n + " DRR y " + extras + " imágenes extra en:\n" + carpeta + aviso, "Guardar imágenes");
+                MessageBox.Show(owner, "Se guardaron " + n + " DRR, " + pos + " de posicionamiento 3D y " + extras + " imágenes extra en:\n" + carpeta + aviso, "Guardar imágenes");
             }
             catch (Exception ex) { Mouse(false); MessageBox.Show(owner, "No se pudieron guardar las imágenes:\n" + ex, "Guardar imágenes"); }
         }
@@ -120,7 +125,7 @@ namespace CalcIndep.Plugin
         }
 
         // bordes de las láminas (mm, desde Y1 = -borde inferior) según el MLC real del campo
-        static double[] BordesLaminas(Beam campo, int pares)
+        internal static double[] BordesLaminas(Beam campo, int pares)
         {
             string modelo = "";
             try { var mlc = campo.GetType().GetProperty("MLC"); var o = mlc == null ? null : mlc.GetValue(campo, null); if (o != null) modelo = (string)o.GetType().GetProperty("Model").GetValue(o, null) ?? ""; } catch { }
