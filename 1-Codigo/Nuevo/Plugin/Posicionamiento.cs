@@ -27,7 +27,6 @@ namespace CalcIndep.Plugin
             public string Id;
             public double[] Iso, Dir, Bx, By; // Dir: del isocentro a la fuente (sistema del paciente, mm)
             public List<double[]> Apertura;   // polígono en el plano del isocentro (3D)
-            public double Dosis = double.NaN; // cGy en el isocentro
             public List<double[]> Contorno;   // puntos sobre la piel (null = corte)
             public double[] Entrada;          // donde el eje entra en la piel
             public bool Calculado;
@@ -126,18 +125,6 @@ namespace CalcIndep.Plugin
             if (p2.Count < 3) p2 = new List<double[]> { new[] { j.X1, j.Y1 }, new[] { j.X2, j.Y1 }, new[] { j.X2, j.Y2 }, new[] { j.X1, j.Y2 } };
             c.Apertura = p2.Select(q => Mas(Mas(c.Iso, bx, q[0]), by, q[1])).ToList();
 
-            try
-            {
-                var d = plan.Dose;
-                if (d != null)
-                {
-                    var v = d.GetDoseToPoint(iso);
-                    if (v.Unit == DoseValue.DoseUnit.Percent) // dosis relativa: % de la prescripción total
-                    { var tp = plan.TotalPrescribedDose; c.Dosis = v.Dose / 100 * (tp.Unit == DoseValue.DoseUnit.Gy ? tp.Dose * 100 : tp.Dose); }
-                    else if (v.Unit != DoseValue.DoseUnit.Unknown) c.Dosis = v.Unit == DoseValue.DoseUnit.Gy ? v.Dose * 100 : v.Dose;
-                }
-            }
-            catch { }
             return c;
         }
 
@@ -270,9 +257,6 @@ namespace CalcIndep.Plugin
                 {
                     var e = proy(c.Entrada);
                     using (var aro = new Pen(Color.Yellow, 2)) g.DrawEllipse(aro, (float)e[0] - 5, (float)e[1] - 5, 10, 10);
-                    if (!double.IsNaN(c.Dosis))
-                        using (var fuente = new System.Drawing.Font("Arial", 10, System.Drawing.FontStyle.Bold))
-                            g.DrawString(c.Dosis.ToString("0.0") + " cGy", fuente, Brushes.Red, (float)e[0] + 8, (float)e[1] + 8);
                 }
                 using (var fuente = new System.Drawing.Font("Arial", 10)) g.DrawString(c.Id, fuente, Brushes.Yellow, 6, 4);
             }
