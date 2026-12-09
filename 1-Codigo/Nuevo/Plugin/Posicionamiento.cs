@@ -71,8 +71,9 @@ namespace CalcIndep.Plugin
                 return Paciente(b, o);
             };
             dir = f(new[] { 0.0, 0, 1 });
-            bx = f(new[] { Math.Cos(c), -Math.Sin(c), 0 });
-            by = f(new[] { Math.Sin(c), Math.Cos(c), 0 });
+            // colimador: sentido contrario al IEC teórico; así queda alineado con el DRR del programa (validado contra el contorno de la piel en BALBONA)
+            bx = f(new[] { Math.Cos(c), Math.Sin(c), 0 });
+            by = f(new[] { -Math.Sin(c), Math.Cos(c), 0 });
         }
 
         static Malla LeerMalla(Structure body)
@@ -131,7 +132,9 @@ namespace CalcIndep.Plugin
                 if (d != null)
                 {
                     var v = d.GetDoseToPoint(iso);
-                    if (v.Unit != DoseValue.DoseUnit.Percent && v.Unit != DoseValue.DoseUnit.Unknown) c.Dosis = v.Unit == DoseValue.DoseUnit.Gy ? v.Dose * 100 : v.Dose;
+                    if (v.Unit == DoseValue.DoseUnit.Percent) // dosis relativa: % de la prescripción total
+                    { var tp = plan.TotalPrescribedDose; c.Dosis = v.Dose / 100 * (tp.Unit == DoseValue.DoseUnit.Gy ? tp.Dose * 100 : tp.Dose); }
+                    else if (v.Unit != DoseValue.DoseUnit.Unknown) c.Dosis = v.Unit == DoseValue.DoseUnit.Gy ? v.Dose * 100 : v.Dose;
                 }
             }
             catch { }
