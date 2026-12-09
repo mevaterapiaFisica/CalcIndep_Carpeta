@@ -79,6 +79,7 @@ namespace CalcIndep.Plugin
         // [axial, sagital, coronal]
         public static List<byte[]> Generar(PlanningItem plan, PlanSetup primero, List<Structure> estructuras, Structure centrarEn, double[] nivelesCGy, double prescripta)
         {
+            cacheContornos.Clear();
             var img = primero.StructureSet.Image;
             var c = Centro(plan, primero, centrarEn);
             var niveles = nivelesCGy.OrderBy(x => x).ToArray();
@@ -97,7 +98,9 @@ namespace CalcIndep.Plugin
 
             var cortes = new int[img.ZSize][,];
             for (int k = kMin; k <= kMax; k++) { var b = new int[img.XSize, img.YSize]; img.GetVoxels(k, b); cortes[k] = b; }
-            Func<int, int, int, double> hu = (i, j, k) => img.VoxelToDisplayValue(cortes[k][i, j]);
+            // HU = lineal en el valor crudo: 2 llamadas a ESAPI en vez de una por muestra (y permite paralelizar)
+            double hu0 = img.VoxelToDisplayValue(0), huP = img.VoxelToDisplayValue(1) - hu0;
+            Func<int, int, int, double> hu = (i, j, k) => hu0 + huP * cortes[k][i, j];
 
             // recorte axial: body del corte ck
             int a0 = 0, a1 = img.XSize - 1, b0 = 0, b1 = img.YSize - 1;
@@ -146,11 +149,17 @@ namespace CalcIndep.Plugin
 
         static int Lim(int v, int n) { return Math.Max(0, Math.Min(n - 1, v)); }
 
+        // contornos por (estructura, corte): sagital y coronal piden los mismos; se limpia en cada Generar
+        static readonly Dictionary<Tuple<Structure, int>, VVector[][]> cacheContornos = new Dictionary<Tuple<Structure, int>, VVector[][]>();
+
         // coordenadas (en voxel, eje a) donde los contornos del corte k cruzan la recta y=const (coronal) o x=const (sagital); par/impar = entra/sale
         static List<double> Cruces(Structure s, int k, VMS.TPS.Common.Model.API.Image img, bool rectaY, double valor)
         {
             var r = new List<double>();
-            foreach (var poly in s.GetContoursOnImagePlane(k))
+            var key = Tuple.Create(s, k);
+            VVector[][] polys;
+            if (!cacheContornos.TryGetValue(key, out polys)) cacheContornos[key] = polys = s.GetContoursOnImagePlane(k);
+            foreach (var poly in polys)
                 for (int n = 0; n < poly.Length; n++)
                 {
                     var p = poly[n]; var q = poly[(n + 1) % poly.Length];
@@ -184,7 +193,8 @@ namespace CalcIndep.Plugin
             var colores = Colorear(niveles.Length);
             Func<int, double> aDe = x => a0 + (x + 0.5) / E - 0.5;
             Func<int, double> bDe = y => invertirB ? b1 - (y + 0.5) / (escalaB * E) + 0.5 : b0 + (y + 0.5) / (escalaB * E) - 0.5;
-            for (int y = 0; y < h; y++)
+            System.Threading.Tasks.Parallel.For(0, h, y =>
+            {
                 for (int x = 0; x < w; x++)
                 {
                     double a = aDe(x), b = bDe(y);
@@ -195,6 +205,7 @@ namespace CalcIndep.Plugin
                     int n = 0; while (n < niveles.Length && rel >= niveles[n]) n++;
                     lv[y * w + x] = n;
                 }
+            });
             // curvas de isodosis: solo el borde donde cambia el nivel (color del umbral más alto), sin relleno
             for (int y = 0; y < h - 1; y++)
                 for (int x = 0; x < w - 1; x++)
