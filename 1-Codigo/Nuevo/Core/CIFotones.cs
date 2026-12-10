@@ -6,7 +6,7 @@ namespace CalcIndep.Core
     // Entrada del cálculo independiente de fotones, sin ESAPI ni UI.
     public class CIFotonesEntrada
     {
-        public string Energia;                 // "6X", "10X", "15X", "SRS"
+        public string Energia;                 // "6X", "10X", "15X" (SRS no lleva CI)
         public string Orientacion;             // PlanSetup.TreatmentOrientation.ToString()
         public double[] Iso, RefPos;           // mm, sistema DICOM del paciente
         public double Gantry, Colimador, Camilla; // CP[0], grados
@@ -55,13 +55,6 @@ namespace CalcIndep.Core
                     Oar = CIDatos.M("OAR_GD_" + en), ProfOar = CIDatos.V("Prof_OAR_" + en), DistOar = CIDatos.V("Dist_OAR_" + en),
                     Gstt = CIDatos.V("GSTT_" + en), YGstt = CIDatos.V("Y_GSTT_" + en)
                 };
-            // SRS: el programa actual nunca cargó OAR_GD_6X_SRS (matriz de ceros) => UM infinitas. Sin Oar no se calcula (ver Calcular).
-            porEnergia["SRS"] = new Tablas
-            {
-                Pdd = CIDatos.M("PDD_GD_6X_SRS"), TcPdd = CIDatos.V("TC_PDD_GD_SRS"), ProfPdd = CIDatos.V("prof_PDD_GD_SRS"),
-                Scp = CIDatos.M("Scp_GD_6X_SRS"), XScp = CIDatos.V("X_Scp_GD_6X_SRS"), YScp = CIDatos.V("Y_Scp_GD_6X_SRS"),
-                ProfOar = CIDatos.V("Prof_OAR_6X_SRS"), DistOar = CIDatos.V("Dist_OAR_6X_SRS")
-            };
         }
 
         // Coeficientes del kernel (Ahnesjö/Storchi-like, "Photon pencil kernel parameterisation based on beam quality index"): polinomio de grado 5 en TPR20/10.
@@ -118,8 +111,7 @@ namespace CalcIndep.Core
         public static double Calcular(CIFotonesEntrada e, out double xCalc, out double zCalc, out double distBordeMm, out double xIso, out double zIso)
         {
             Tablas t;
-            if (!porEnergia.TryGetValue(e.Energia, out t)) throw new NotSupportedException("Energía sin tablas de CI: " + e.Energia);
-            if (t.Oar == null) throw new NotSupportedException("CI de SRS no disponible: falta la tabla de perfiles fuera de eje (OAR) del 6X-SRS.");
+            if (!porEnergia.TryGetValue(e.Energia, out t)) throw new NotSupportedException("Energía sin tablas de CI (SRS no lleva CI): " + e.Energia);
 
             // Coordenadas del punto respecto al iso, corregidas por la posición del paciente en la TC
             double xc = e.RefPos[0] - e.Iso[0], yc = e.RefPos[1] - e.Iso[1], zc = e.RefPos[2] - e.Iso[2];

@@ -52,7 +52,7 @@ static class CiRegresion
         CIFotones.Calcular(enBorde, out x, out z, out d0);
         esperar(d0 <= 1, "punto en el borde (" + d0 + ")");
         var srs = Sintetica(); srs.Energia = "SRS";
-        try { CIFotones.Calcular(srs, out x, out z); esperar(false, "SRS debe fallar (sin tabla OAR)"); } catch (NotSupportedException) { }
+        try { CIFotones.Calcular(srs, out x, out z); esperar(false, "SRS no lleva CI"); } catch (NotSupportedException) { }
         var mlc40 = Sintetica(); mlc40.Laminas = new List<float[,]> { new float[2, 40], new float[2, 40] };
         try { CIFotones.Calcular(mlc40, out x, out z); esperar(false, "MLC de 40 pares debe fallar"); } catch (NotSupportedException) { }
         var campo40 = Sintetica(); campo40.JX1 = -200; campo40.JX2 = 200; campo40.JY1 = -200; campo40.JY2 = 200;
