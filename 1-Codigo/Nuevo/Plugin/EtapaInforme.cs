@@ -87,11 +87,21 @@ namespace CalcIndep.Plugin
             cbCentro.ItemsSource = new[] { "(automático: PTV alto)" }.Concat(estructuras.Select(x => x.Id)).ToList();
             cbCentro.SelectedIndex = 0;
             panel.Children.Add(cbCentro);
-            string origen; var porcentajes = ImagenesPlan.PorcentajesPara(etapas, out origen);
-            panel.Children.Add(new TextBlock { Text = "Curvas de isodosis [cGy] (separadas por coma; sugeridas: " + origen + "):" , TextWrapping = TextWrapping.Wrap });
+            // presets de isodosis (PresetsIsodosis.txt): se elige uno de la lista; el primero es el de siempre
+            var presets = new List<KeyValuePair<string, double[]>> { new KeyValuePair<string, double[]>("Por defecto", ImagenesPlan.PorcentajesDefecto) };
+            presets.AddRange(ImagenesPlan.Presets());
+            var cbPreset = new ComboBox { Margin = new Thickness(0, 2, 0, 4), ItemsSource = presets.Select(x => x.Key + ":  " + string.Join(" / ", x.Value) + " %").ToList(), SelectedIndex = 0 };
+            panel.Children.Add(new TextBlock { Text = "Preset de isodosis (% de la prescripción):", Margin = new Thickness(0, 8, 0, 0) });
+            panel.Children.Add(cbPreset);
+            panel.Children.Add(new TextBlock { Text = "Curvas de isodosis [cGy] (separadas por coma, editables):", TextWrapping = TextWrapping.Wrap });
             double presc = double.Parse(txtDosis.Text, System.Globalization.CultureInfo.InvariantCulture);
-            Func<double, string> sugeridos = p => string.Join(", ", porcentajes.Select(x => Math.Round(x * p / 100).ToString("0")));
+            Func<double, string> sugeridos = p => string.Join(", ", presets[Math.Max(0, cbPreset.SelectedIndex)].Value.Select(x => Math.Round(x * p / 100).ToString("0")));
             string auto = txtNiveles.Text = sugeridos(presc);
+            cbPreset.SelectionChanged += (s, e) =>
+            {
+                double p;
+                if (double.TryParse(txtDosis.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out p) && p > 0) auto = txtNiveles.Text = sugeridos(p);
+            };
             panel.Children.Add(txtNiveles);
             // al cambiar la dosis se actualizan las isodosis sugeridas, salvo que el usuario ya las haya editado
             txtDosis.TextChanged += (s, e) =>
@@ -120,7 +130,7 @@ namespace CalcIndep.Plugin
                 if (elegidas.Count == 0) { MessageBox.Show(this, "Elegir al menos una estructura.", Title); return; }
                 var niveles = txtNiveles.Text.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
                     .Select(t => double.Parse(t.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-                if (niveles.Length == 0 || niveles.Length > 8) { MessageBox.Show(this, "Definir entre 1 y 8 niveles de isodosis.", Title); return; }
+                if (niveles.Length == 0 || niveles.Length > 12) { MessageBox.Show(this, "Definir entre 1 y 12 niveles de isodosis.", Title); return; }
                 double d;
                 if (!double.TryParse(txtDosis.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) || d <= 0) { MessageBox.Show(this, "Dosis total inválida.", Title); return; }
                 prescripta = d;
