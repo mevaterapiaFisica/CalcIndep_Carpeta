@@ -44,16 +44,26 @@ namespace CalcIndep.Plugin
                         bmp.Save(Path.Combine(carpeta, (++n) + "_" + Limpio(b.Id) + ".png"), ImageFormat.Png);
                 Mouse(false);
 
-                // posicionamiento 3D: automático (ventana directa) en mama y electrones; en el resto se pregunta
-                bool auto = DetectorTecnica.EsMama(LectorPlan.Leer(plan)) || electrones.Count > 0;
-                int pos = 0;
-                if (auto || MessageBox.Show(owner, "¿Generar imágenes de posicionamiento 3D?", "Guardar imágenes", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
-                    pos = Posicionamiento.Ejecutar(plan, carpeta, auto, owner);
-                int extras = Extras(paciente, carpeta, owner);
-                string aviso = electrones.Count > 0 ? "\nElectrones sin DRR (no se extraen): " + string.Join(", ", electrones.Select(b => b.Id)) : "";
-                MessageBox.Show(owner, "Se guardaron " + n + " DRR, " + pos + " de posicionamiento 3D y " + extras + " imágenes extra en:\n" + carpeta + aviso, "Guardar imágenes"); return true;
+                return true;
             }
             catch (Exception ex) { Mouse(false); MessageBox.Show(owner, "No se pudieron guardar las imágenes:\n" + ex, "Guardar imágenes"); return false; }
+        }
+
+        // posicionamiento 3D + capturas extra sueltas (tarea aparte, la pide el usuario); en mama y electrones se tildan todos los campos
+        public static bool Posicionar(Patient paciente, PlanSetup plan, Window owner)
+        {
+            var legacy = LegacyEquipo.seleccionarEquipo(plan);
+            var eq = Equipos.Buscar(plan.Beams.First().TreatmentUnit.Id);
+            if (legacy == null || eq == null || !eq.GuardaImagenes) { MessageBox.Show(owner, "Este equipo no guarda imágenes.", "Posicionamiento"); return false; }
+            try
+            {
+                string carpeta = CalcIndep_Carpeta.IO.crearCarpetaPacienteImagenes(paciente.LastName, paciente.FirstName, paciente.Id, plan.Course.Id, plan.Id, legacy.DicomID);
+                bool auto = DetectorTecnica.EsMama(LectorPlan.Leer(plan)) || plan.Beams.Any(b => !b.IsSetupField && EsElectrones(b));
+                Posicionamiento.Ejecutar(plan, carpeta, auto, owner);
+                Extras(paciente, carpeta, owner);
+                return true;
+            }
+            catch (Exception ex) { Mouse(false); MessageBox.Show(owner, "No se pudo completar el posicionamiento:\n" + ex, "Posicionamiento"); return false; }
         }
 
         // orden natural por ID (Campo 2 < Campo 10), solo para los campos de setup

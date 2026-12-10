@@ -144,7 +144,7 @@ namespace CalcIndep.Plugin
                 var r = new PdfDocumentRenderer { Document = doc };
                 r.RenderDocument();
                 r.PdfDocument.Save(pdf);
-                hecho = true; MessageBox.Show(this, "Se generó el informe:\n" + pdf, Title);
+                hecho = true; Close();
             }
             catch (Exception ex) { MessageBox.Show(this, "No se pudo generar el informe:\n" + ex, Title); }
             finally { System.Windows.Input.Mouse.OverrideCursor = null; foreach (var t in temporales) try { File.Delete(t); } catch { } temporales.Clear(); }

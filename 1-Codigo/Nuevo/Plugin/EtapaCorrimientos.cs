@@ -21,7 +21,7 @@ namespace CalcIndep.Plugin
 
             var isos = CalcIndep_Carpeta.crearPPF.listaIsos(plan).Select(v => new Vec3(v.x, v.y, v.z)).ToList();
             var cs = Corrimientos.Calcular(isos, plan.TreatmentOrientation.ToString());
-            if (cs.Count == 0) { MessageBox.Show(owner, "Todos los isocentros coinciden con la referencia: no hace falta cargar corrimientos.", "Corrimientos"); return true; }
+            if (cs.Count == 0) return true; // todos los isocentros coinciden con la referencia
 
             var legacy = LegacyEquipo.seleccionarEquipo(plan);
             bool hoja = !string.IsNullOrEmpty(legacy.HojaRefToIso) && legacy.HojaRefToIso != "null";
@@ -46,7 +46,7 @@ namespace CalcIndep.Plugin
                         File.WriteAllLines(archivo, Corrimientos.Texto(paciente.LastName, paciente.FirstName, paciente.MiddleName ?? "", paciente.Id, c, DateTime.Now));
                     }
                 }
-                MessageBox.Show(owner, "Corrimientos cargados: " + cs.Count, "Corrimientos"); return true;
+                return true;
             }
             catch (Exception ex) { MessageBox.Show(owner, "No se pudieron cargar los corrimientos:\n" + ex, "Corrimientos"); return false; }
         }

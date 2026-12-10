@@ -71,7 +71,7 @@ namespace CalcIndep.Plugin
                 };
                 mueve(rp.Path, Path.Combine(destino, plan.Id + ".dcm"));
                 foreach (var m in mover) mueve(m.Item1, Path.Combine(dDrr, m.Item2 + ".dcm"));
-                MessageBox.Show(owner, "Se movieron " + ok + " archivos a\n" + destino + (fallos.Length > 0 ? "\n\nNo se movieron:\n" + fallos : ""), "DICOM"); return fallos.Length == 0;
+                if (fallos.Length > 0) MessageBox.Show(owner, "Se movieron " + ok + " archivos. No se movieron:\n" + fallos, "DICOM"); return fallos.Length == 0;
             }
             catch (Exception ex) { MessageBox.Show(owner, "Error al mover DICOM:\n" + ex, "DICOM"); return false; }
         }

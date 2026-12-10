@@ -16,7 +16,7 @@ Usuario: físico médico de Mevaterapia; prueba en Eclipse 13.6 real y pasa capt
 - Commits sin pushear a `origin/master` (pushear solo si el usuario lo pide).
 
 ## Cómo compilar y probar
-- `dotnet build Plugin/Plugin.csproj -c Release -p:Platform=x64 -p:EclipseVersion=13_6 -p:OutDir=bin/pruebaN/` (desde `Nuevo/`). Carpeta NUEVA cada vez (Eclipse bloquea la DLL cargada); el usuario copia la carpeta COMPLETA a Eclipse. **Última: `bin/prueba31`** (siguiente: 32; ventana nueva `VentanaPrincipal`, SIN PROBAR en Eclipse).
+- `dotnet build Plugin/Plugin.csproj -c Release -p:Platform=x64 -p:EclipseVersion=13_6 -p:OutDir=bin/pruebaN/` (desde `Nuevo/`). Carpeta NUEVA cada vez (Eclipse bloquea la DLL cargada); el usuario copia la carpeta COMPLETA a Eclipse. **Última: `bin/prueba32`** (siguiente: 33; ventana nueva `VentanaPrincipal`, SIN PROBAR en Eclipse).
 - Herramientas del entorno: las barras invertidas se pierden en heredocs de Bash/Python (usar Edit/Write para strings con `\`); no hay Python instalado; `pip` denegado.
 - Commits con la línea `Co-Authored-By` que indique el sistema.
 
@@ -57,3 +57,4 @@ Estado actual de la UI para partir de ahí:
 
 ## Fase 5 hecha (2026-12-10, prueba31)
 `Plugin/VentanaPrincipal.cs` reemplaza `Ventana.cs` y `VentanaSuma.cs`: un solo flujo para plan y suma. Aceptar técnica -> pide orden de campos (por plan) -> corren Auto (Chequeos, Corrimientos, PPF, imágenes, DICOM) -> Guiadas (CI, Informe) esperan "Completar"; hechas en verde. Las `Etapa*.Ejecutar` devuelven bool. Si algún plan no es Planning/TreatmentApproved: aviso y no abre. Informe de suma pregunta suma vs uno por plan. Prototipo: https://claude.ai/artifact/39BFxLjVWvAhBKGpqxfbSY (tiene panel de detalle a la derecha, imágenes de piel, tareas opcionales: NO implementados; hoy cada etapa abre su propia ventana).
+prueba32: sin messagebox de "se generó"; chequeos corren al abrir en banner fijo (ámbar si hay observaciones); orden de campos y Posicionamiento 3D+capturas son tareas pedidas a mano (ya no saltan solas; PPF/DRR/Posic esperan el orden y las auto corren al confirmarlo); panel de detalle a la derecha con editor de orden embebido (`OrdenCamposPanel`); "Agregar" suma tareas No aplica. Imágenes de piel: pendiente.

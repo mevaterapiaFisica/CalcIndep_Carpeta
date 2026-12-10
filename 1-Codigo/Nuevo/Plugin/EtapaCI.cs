@@ -283,7 +283,7 @@ namespace CalcIndep.Plugin
                 File.WriteAllLines(txt, cal.Where(f => f.SesgoRel.HasValue).Select(f => f.Id + ";" + Math.Round(f.SesgoRel.Value, 1) + ";" + Math.Round(f.SesgoAbs.Value, 1)));
                 Mouse.OverrideCursor = null;
                 hecho = true;
-                bool imprimir = MessageBox.Show(this, "Se generó el informe:\n" + pdf + "\n\ny los sesgos en:\n" + txt + "\n\n¿Imprimir el informe?", Title, MessageBoxButton.YesNo) == MessageBoxResult.Yes;
+                bool imprimir = MessageBox.Show(this, "¿Imprimir el informe?", Title, MessageBoxButton.YesNo) == MessageBoxResult.Yes;
                 if (imprimir)
                 {
                     var pd = new MigraDoc.Rendering.Printing.MigraDocPrintDocument();
@@ -293,6 +293,7 @@ namespace CalcIndep.Plugin
                     var dlg = new System.Windows.Forms.PrintDialog();
                     if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK) { pd.PrinterSettings = dlg.PrinterSettings; pd.Print(); }
                 }
+                Close();
             }
             catch (Exception ex) { MessageBox.Show(this, "No se pudo generar el informe:\n" + ex, Title); }
             finally { Mouse.OverrideCursor = null; foreach (var t in temporales) try { File.Delete(t); } catch { } temporales.Clear(); }
