@@ -19,20 +19,20 @@ namespace CalcIndep.Plugin
     // en la carpeta de imágenes del equipo; después ofrece sumar capturas sueltas del paciente (posicionamiento).
     public static class EtapaImagenes
     {
-        public static void Ejecutar(Patient paciente, PlanSetup plan, Window owner, Func<List<Beam>> pedirOrden)
+        public static bool Ejecutar(Patient paciente, PlanSetup plan, Window owner, Func<List<Beam>> pedirOrden)
         {
             var legacy = LegacyEquipo.seleccionarEquipo(plan);
             var eq = Equipos.Buscar(plan.Beams.First().TreatmentUnit.Id);
-            if (legacy == null || eq == null || !eq.GuardaImagenes) { MessageBox.Show(owner, "Este equipo no guarda imágenes.", "Guardar imágenes"); return; }
+            if (legacy == null || eq == null || !eq.GuardaImagenes) { MessageBox.Show(owner, "Este equipo no guarda imágenes.", "Guardar imágenes"); return false; }
 
             // setup primero (orden de ESAPI); los de tratamiento en el orden real que elige el usuario (ESAPI solo conoce el de creación)
             var tratamiento = plan.Beams.Where(b => !b.IsSetupField && Elegible(b)).ToList();
-            if (tratamiento.Count > 1) { var orden = pedirOrden(); if (orden == null) return; tratamiento = orden.Where(Elegible).ToList(); }
+            if (tratamiento.Count > 1) { var orden = pedirOrden(); if (orden == null) return false; tratamiento = orden.Where(Elegible).ToList(); }
             var campos = plan.Beams.Where(b => b.IsSetupField).OrderBy(b => Natural(b.Id)).Concat(tratamiento).ToList();
             var electrones = campos.Where(EsElectrones).ToList();
             campos = campos.Except(electrones).ToList();
             var sinDrr = campos.Where(b => b.ReferenceImage == null).Select(b => b.Id).ToList();
-            if (sinDrr.Count > 0) { MessageBox.Show(owner, "Campos sin imagen DRR generada: " + string.Join(", ", sinDrr) + "\nGenerarlas en Eclipse y repetir.", "Guardar imágenes"); return; }
+            if (sinDrr.Count > 0) { MessageBox.Show(owner, "Campos sin imagen DRR generada: " + string.Join(", ", sinDrr) + "\nGenerarlas en Eclipse y repetir.", "Guardar imágenes"); return false; }
 
             try
             {
@@ -51,9 +51,9 @@ namespace CalcIndep.Plugin
                     pos = Posicionamiento.Ejecutar(plan, carpeta, auto, owner);
                 int extras = Extras(paciente, carpeta, owner);
                 string aviso = electrones.Count > 0 ? "\nElectrones sin DRR (no se extraen): " + string.Join(", ", electrones.Select(b => b.Id)) : "";
-                MessageBox.Show(owner, "Se guardaron " + n + " DRR, " + pos + " de posicionamiento 3D y " + extras + " imágenes extra en:\n" + carpeta + aviso, "Guardar imágenes");
+                MessageBox.Show(owner, "Se guardaron " + n + " DRR, " + pos + " de posicionamiento 3D y " + extras + " imágenes extra en:\n" + carpeta + aviso, "Guardar imágenes"); return true;
             }
-            catch (Exception ex) { Mouse(false); MessageBox.Show(owner, "No se pudieron guardar las imágenes:\n" + ex, "Guardar imágenes"); }
+            catch (Exception ex) { Mouse(false); MessageBox.Show(owner, "No se pudieron guardar las imágenes:\n" + ex, "Guardar imágenes"); return false; }
         }
 
         // orden natural por ID (Campo 2 < Campo 10), solo para los campos de setup

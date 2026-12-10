@@ -29,10 +29,10 @@ namespace VMS.TPS
                     if (w.ShowDialog() != true) return;
                     suma = sumas[lista.SelectedIndex];
                 }
-                new CalcIndep.Plugin.VentanaSuma(context.Patient, suma).ShowDialog();
+                CalcIndep.Plugin.VentanaPrincipal.Abrir(context.Patient, suma.PlanSetups.ToList(), suma);
                 return;
             }
-            new CalcIndep.Plugin.Ventana(context.Patient, context.PlanSetup).ShowDialog();
+            CalcIndep.Plugin.VentanaPrincipal.Abrir(context.Patient, new System.Collections.Generic.List<PlanSetup> { context.PlanSetup }, null);
         }
     }
 }

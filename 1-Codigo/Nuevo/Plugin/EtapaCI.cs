@@ -59,10 +59,10 @@ namespace CalcIndep.Plugin
         readonly ComboBox cbTodos = new ComboBox { Width = 160, Margin = new Thickness(6, 0, 0, 0) };
         readonly Button generar = new Button { Content = "Generar informe (PDF + _CI.txt)", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 10, 8, 0), IsEnabled = false };
 
-        public static void Ejecutar(Patient paciente, PlanSetup clinico, Window owner)
+        public static bool Ejecutar(Patient paciente, PlanSetup clinico, Window owner)
         {
             var candidatos = clinico.Id.Contains("CI") ? new List<PlanSetup> { clinico } : LectorPlan.CandidatosCI(clinico);
-            if (candidatos.Count == 0) { MessageBox.Show(owner, "No hay un plan CI en el curso (ID con \"CI\" y los mismos campos).", "Cálculo independiente"); return; }
+            if (candidatos.Count == 0) { MessageBox.Show(owner, "No hay un plan CI en el curso (ID con \"CI\" y los mismos campos).", "Cálculo independiente"); return false; }
             PlanSetup ci = candidatos[0];
             if (candidatos.Count > 1)
             {
@@ -74,12 +74,13 @@ namespace CalcIndep.Plugin
                 sp.Children.Add(new TextBlock { Text = "Hay más de un plan CI. Elegir:", Margin = new Thickness(8, 8, 8, 0) });
                 sp.Children.Add(lista); sp.Children.Add(ok);
                 elegido.Content = sp;
-                if (elegido.ShowDialog() != true) return;
+                if (elegido.ShowDialog() != true) return false;
                 ci = candidatos[lista.SelectedIndex];
             }
-            new EtapaCI(paciente, ci) { Owner = owner }.ShowDialog();
+            var w = new EtapaCI(paciente, ci) { Owner = owner }; w.ShowDialog(); return w.hecho;
         }
 
+        bool hecho;
         EtapaCI(Patient paciente, PlanSetup plan)
         {
             this.paciente = paciente; this.plan = plan;
@@ -281,6 +282,7 @@ namespace CalcIndep.Plugin
                 string txt = Path.Combine(carpeta, nombre + "_CI.txt");
                 File.WriteAllLines(txt, cal.Where(f => f.SesgoRel.HasValue).Select(f => f.Id + ";" + Math.Round(f.SesgoRel.Value, 1) + ";" + Math.Round(f.SesgoAbs.Value, 1)));
                 Mouse.OverrideCursor = null;
+                hecho = true;
                 bool imprimir = MessageBox.Show(this, "Se generó el informe:\n" + pdf + "\n\ny los sesgos en:\n" + txt + "\n\n¿Imprimir el informe?", Title, MessageBoxButton.YesNo) == MessageBoxResult.Yes;
                 if (imprimir)
                 {

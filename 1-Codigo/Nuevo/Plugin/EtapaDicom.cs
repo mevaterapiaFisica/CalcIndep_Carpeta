@@ -19,20 +19,20 @@ namespace CalcIndep.Plugin
     {
         class Rp { public string Path, Uid, For, Plan, Id; public Dictionary<string, int> Campos = new Dictionary<string, int>(); public List<string> Setup = new List<string>(); }
 
-        public static void Ejecutar(Patient paciente, PlanSetup plan, Window owner, bool enSuma = false)
+        public static bool Ejecutar(Patient paciente, PlanSetup plan, Window owner, bool enSuma = false)
         {
             var eq = Equipos.Buscar(plan.Beams.First().TreatmentUnit.Id);
             var legacy = LegacyEquipo.seleccionarEquipo(plan);
-            if (eq == null || !eq.DicomRT || legacy == null || !legacy.EsDicomRT) { MessageBox.Show(owner, "Este equipo no opera por DICOM RT.", "DICOM"); return; }
+            if (eq == null || !eq.DicomRT || legacy == null || !legacy.EsDicomRT) { MessageBox.Show(owner, "Este equipo no opera por DICOM RT.", "DICOM"); return false; }
             string origen = legacy.PathDICOMParaAsignar();
-            if (!Directory.Exists(origen)) { MessageBox.Show(owner, "No se accede a la carpeta de origen:\n" + origen, "DICOM"); return; }
+            if (!Directory.Exists(origen)) { MessageBox.Show(owner, "No se accede a la carpeta de origen:\n" + origen, "DICOM"); return false; }
 
             try
             {
                 Func<string, bool> es = f => CalcIndep_Carpeta.IO.ArchivoEsDePaciente(f, paciente.Id);
                 var archivos = Directory.GetFiles(origen, "*.dcm").Where(es).ToList();
                 var rp = archivos.Where(f => Path.GetFileName(f).StartsWith("RP")).Select(LeerRp).FirstOrDefault(r => r != null && Coincide(r, paciente, plan));
-                if (rp == null) { MessageBox.Show(owner, "No se encontró en\n" + origen + "\nun RP que coincida con el plan " + plan.Id + " (ID, campos y UM).", "DICOM"); return; }
+                if (rp == null) { MessageBox.Show(owner, "No se encontró en\n" + origen + "\nun RP que coincida con el plan " + plan.Id + " (ID, campos y UM).", "DICOM"); return false; }
 
                 var mover = new List<Tuple<string, string>>(); // origen, nombre en DRRs
                 var ri = archivos.Where(f => Path.GetFileName(f).StartsWith("RI")).Select(f => new { f, o = DICOMObject.Read(f) }).Where(x => Texto(x.o, "00081155") == rp.Uid).ToList();
@@ -58,7 +58,7 @@ namespace CalcIndep.Plugin
                 string sobran = ri.Count > drr.Count ? "\nRI de otro tipo (no se mueven ni se borran): " + (ri.Count - drr.Count) : "";
                 string resumen = "RP: " + Path.GetFileName(rp.Path) + "\nDRR de setup: " + drr.Count + "\nEstructuras: " + nRs + "\nCortes CT: " + nCt + sobran +
                                  "\n\nDestino:\n" + destino + "\n\n¿Mover?";
-                if (MessageBox.Show(owner, resumen, "DICOM", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+                if (MessageBox.Show(owner, resumen, "DICOM", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return false;
 
                 Directory.CreateDirectory(Path.Combine(destino, "BACKUP"));
                 string dDrr = Path.Combine(destino, "DRRs"); Directory.CreateDirectory(dDrr);
@@ -71,9 +71,9 @@ namespace CalcIndep.Plugin
                 };
                 mueve(rp.Path, Path.Combine(destino, plan.Id + ".dcm"));
                 foreach (var m in mover) mueve(m.Item1, Path.Combine(dDrr, m.Item2 + ".dcm"));
-                MessageBox.Show(owner, "Se movieron " + ok + " archivos a\n" + destino + (fallos.Length > 0 ? "\n\nNo se movieron:\n" + fallos : ""), "DICOM");
+                MessageBox.Show(owner, "Se movieron " + ok + " archivos a\n" + destino + (fallos.Length > 0 ? "\n\nNo se movieron:\n" + fallos : ""), "DICOM"); return fallos.Length == 0;
             }
-            catch (Exception ex) { MessageBox.Show(owner, "Error al mover DICOM:\n" + ex, "DICOM"); }
+            catch (Exception ex) { MessageBox.Show(owner, "Error al mover DICOM:\n" + ex, "DICOM"); return false; }
         }
 
         static string Texto(DICOMObject o, string tag) { var e = o.FindFirst(tag); return e == null || e.DData == null ? "" : e.DData.ToString(); }

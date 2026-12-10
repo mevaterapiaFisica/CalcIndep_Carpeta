@@ -37,14 +37,15 @@ namespace CalcIndep.Plugin
         readonly List<Structure> estructuras;
         readonly List<string> imagenes;
 
-        public static void Ejecutar(Patient paciente, PlanningItem plan, Tecnica tecnica, Window owner)
+        public static bool Ejecutar(Patient paciente, PlanningItem plan, Tecnica tecnica, Window owner)
         {
-            new EtapaInforme(paciente, plan, tecnica) { Owner = owner }.ShowDialog();
+            var w = new EtapaInforme(paciente, plan, tecnica) { Owner = owner }; w.ShowDialog(); return w.hecho;
         }
 
         // técnica detectada para una suma: la del primer plan
         public static Tecnica TecnicaDe(PlanSum suma) { return DetectorTecnica.Detectar(LectorPlan.Leer(suma.PlanSetups.First())); }
 
+        bool hecho;
         EtapaInforme(Patient paciente, PlanningItem plan, Tecnica tecnica)
         {
             this.paciente = paciente; this.plan = plan;
@@ -143,7 +144,7 @@ namespace CalcIndep.Plugin
                 var r = new PdfDocumentRenderer { Document = doc };
                 r.RenderDocument();
                 r.PdfDocument.Save(pdf);
-                MessageBox.Show(this, "Se generó el informe:\n" + pdf, Title);
+                hecho = true; MessageBox.Show(this, "Se generó el informe:\n" + pdf, Title);
             }
             catch (Exception ex) { MessageBox.Show(this, "No se pudo generar el informe:\n" + ex, Title); }
             finally { System.Windows.Input.Mouse.OverrideCursor = null; foreach (var t in temporales) try { File.Delete(t); } catch { } temporales.Clear(); }
