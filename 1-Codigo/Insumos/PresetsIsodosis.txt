@@ -1,0 +1,8 @@
+# Presets de isodosis del informe. Copiar a la carpeta del programa (donde están Imagenes\ y LogoMeva.png).
+# Formato, una línea por preset:   clave ; porcentajes de la prescripción separados por coma
+# Se usa el PRIMER preset cuya clave esté contenida (sin distinguir mayúsculas) en el ID del plan o del curso.
+# Las líneas que empiezan con # son comentarios. Máximo 8 niveles. Poner los casos más específicos arriba.
+#
+# Ejemplos (editar a gusto):
+# HyC ; 107, 95, 50
+# Anal ; 107, 95, 50

@@ -22,6 +22,33 @@ namespace CalcIndep.Plugin
         const double MARGEN_MM = 15;    // aire alrededor del body en el axial
         // niveles por defecto: % de la prescripción
         public static readonly double[] PorcentajesDefecto = { 107, 100, 95, 80, 50 };
+        // Presets: PresetsIsodosis.txt en la carpeta del programa. Una línea por preset: "clave ; 107, 100, 95" (% de la prescripción).
+        // Se usa el primero cuya clave está contenida (sin distinguir mayúsculas) en el ID de algún plan o de su curso; '#' = comentario.
+        public static double[] PorcentajesPara(IEnumerable<PlanSetup> planes, out string origen)
+        {
+            origen = "107/100/95/80/50 % por defecto";
+            try
+            {
+                string f = Path.Combine(EtapaInforme.RutaPrograma, "PresetsIsodosis.txt");
+                if (!File.Exists(f)) return PorcentajesDefecto;
+                var ids = planes.SelectMany(p => new[] { p.Id, p.Course.Id }).ToList();
+                foreach (var linea in File.ReadAllLines(f))
+                {
+                    var t = linea.Trim(); if (t.Length == 0 || t[0] == '#') continue;
+                    var partes = t.Split(';'); if (partes.Length != 2) continue;
+                    string clave = partes[0].Trim(); if (clave.Length == 0) continue;
+                    if (!ids.Any(id => id.IndexOf(clave, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+                    var v = new List<double>(); double d;
+                    foreach (var x in partes[1].Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+                        if (double.TryParse(x, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) && d > 0) v.Add(d);
+                    if (v.Count == 0) continue;
+                    origen = "preset '" + clave + "': " + string.Join("/", v) + " %";
+                    return v.OrderByDescending(x => x).ToArray();
+                }
+            }
+            catch { } // archivo ilegible: se usan los de siempre
+            return PorcentajesDefecto;
+        }
         static readonly Color[] Paleta = { Color.DeepSkyBlue, Color.Cyan, Color.LimeGreen, Color.Yellow, Color.Orange, Color.OrangeRed, Color.Red, Color.Magenta };
         // color del nivel i de n (ordenados de menor a mayor dosis): de frío a caliente
         static Color[] Colorear(int n) { return Enumerable.Range(0, n).Select(i => n == 1 ? Color.Red : Paleta[(int)Math.Round(i * (Paleta.Length - 1.0) / (n - 1))]).ToArray(); }

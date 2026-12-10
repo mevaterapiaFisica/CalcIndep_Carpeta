@@ -87,9 +87,10 @@ namespace CalcIndep.Plugin
             cbCentro.ItemsSource = new[] { "(automático: PTV alto)" }.Concat(estructuras.Select(x => x.Id)).ToList();
             cbCentro.SelectedIndex = 0;
             panel.Children.Add(cbCentro);
-            panel.Children.Add(new TextBlock { Text = "Curvas de isodosis [cGy] (separadas por coma; por defecto 107/100/95/80/50 % de la prescripción):" , TextWrapping = TextWrapping.Wrap });
+            string origen; var porcentajes = ImagenesPlan.PorcentajesPara(etapas, out origen);
+            panel.Children.Add(new TextBlock { Text = "Curvas de isodosis [cGy] (separadas por coma; sugeridas: " + origen + "):" , TextWrapping = TextWrapping.Wrap });
             double presc = double.Parse(txtDosis.Text, System.Globalization.CultureInfo.InvariantCulture);
-            Func<double, string> sugeridos = p => string.Join(", ", ImagenesPlan.PorcentajesDefecto.Select(x => Math.Round(x * p / 100).ToString("0")));
+            Func<double, string> sugeridos = p => string.Join(", ", porcentajes.Select(x => Math.Round(x * p / 100).ToString("0")));
             string auto = txtNiveles.Text = sugeridos(presc);
             panel.Children.Add(txtNiveles);
             // al cambiar la dosis se actualizan las isodosis sugeridas, salvo que el usuario ya las haya editado
