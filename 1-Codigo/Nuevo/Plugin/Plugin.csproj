@@ -40,11 +40,17 @@
     <Reference Include="Google.Apis.Core"><HintPath>..\..\packages\Google.Apis.Core.1.58.0\lib\net45\Google.Apis.Core.dll</HintPath></Reference>
     <Reference Include="Google.Apis.PlatformServices"><HintPath>..\..\packages\Google.Apis.1.58.0\lib\net45\Google.Apis.PlatformServices.dll</HintPath></Reference>
     <Reference Include="Google.Apis.Sheets.v4"><HintPath>..\..\packages\Google.Apis.Sheets.v4.1.58.0.2909\lib\net45\Google.Apis.Sheets.v4.dll</HintPath></Reference>
-    <Reference Include="Microsoft.Bcl.AsyncInterfaces"><HintPath>..\..\packages\Microsoft.Bcl.AsyncInterfaces.7.0.0\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath></Reference>
-    <Reference Include="EvilDICOM"><HintPath>..\..\packages\EvilDICOM.2.0.0.0\lib\net45\EvilDICOM.dll</HintPath></Reference>
+    <!-- DicomExport.Core + EvilDICOM 3 (copiadas de DicomExtract\DicomExport.Core\bin\Release); reemplazan EvilDICOM 2, Bcl.AsyncInterfaces 7 y DiagnosticSource 7 -->
+    <Reference Include="EvilDICOM"><HintPath>..\lib\DicomExport\EvilDICOM.dll</HintPath></Reference>
+    <Reference Include="Microsoft.Bcl.AsyncInterfaces"><HintPath>..\lib\DicomExport\Microsoft.Bcl.AsyncInterfaces.dll</HintPath></Reference>
+    <Reference Include="System.Diagnostics.DiagnosticSource"><HintPath>..\lib\DicomExport\System.Diagnostics.DiagnosticSource.dll</HintPath></Reference>
+    <Reference Include="Microsoft.Extensions.DependencyInjection"><HintPath>..\lib\DicomExport\Microsoft.Extensions.DependencyInjection.dll</HintPath></Reference>
+    <Reference Include="Microsoft.Extensions.Logging"><HintPath>..\lib\DicomExport\Microsoft.Extensions.Logging.dll</HintPath></Reference>
+    <Reference Include="Microsoft.Extensions.Logging.Abstractions"><HintPath>..\lib\DicomExport\Microsoft.Extensions.Logging.Abstractions.dll</HintPath></Reference>
+    <Reference Include="Microsoft.Extensions.Options"><HintPath>..\lib\DicomExport\Microsoft.Extensions.Options.dll</HintPath></Reference>
+    <Reference Include="Microsoft.Extensions.Primitives"><HintPath>..\lib\DicomExport\Microsoft.Extensions.Primitives.dll</HintPath></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>..\..\packages\Newtonsoft.Json.13.0.2\lib\net45\Newtonsoft.Json.dll</HintPath></Reference>
     <Reference Include="System.Buffers"><HintPath>..\..\packages\System.Buffers.4.5.1\lib\net461\System.Buffers.dll</HintPath></Reference>
-    <Reference Include="System.Diagnostics.DiagnosticSource"><HintPath>..\..\packages\System.Diagnostics.DiagnosticSource.7.0.0\lib\net462\System.Diagnostics.DiagnosticSource.dll</HintPath></Reference>
     <Reference Include="System.Memory"><HintPath>..\..\packages\System.Memory.4.5.5\lib\net461\System.Memory.dll</HintPath></Reference>
     <Reference Include="System.Numerics.Vectors"><HintPath>..\..\packages\System.Numerics.Vectors.4.5.0\lib\net46\System.Numerics.Vectors.dll</HintPath></Reference>
     <Reference Include="System.Runtime.CompilerServices.Unsafe"><HintPath>..\..\packages\System.Runtime.CompilerServices.Unsafe.6.0.0\lib\net461\System.Runtime.CompilerServices.Unsafe.dll</HintPath></Reference>

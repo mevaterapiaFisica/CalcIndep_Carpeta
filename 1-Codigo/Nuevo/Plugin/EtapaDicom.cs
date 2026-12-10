@@ -24,22 +24,26 @@ namespace CalcIndep.Plugin
             var eq = Equipos.Buscar(plan.Beams.First().TreatmentUnit.Id);
             var legacy = LegacyEquipo.seleccionarEquipo(plan);
             if (eq == null || !eq.DicomRT || legacy == null || !legacy.EsDicomRT) { MessageBox.Show(owner, "Este equipo no opera por DICOM RT.", "DICOM"); return false; }
-            string origen = legacy.PathDICOMParaAsignar();
+            // con DicomExport_config.ini se exporta desde ARIA a una carpeta temporal (una subcarpeta por tipo); si no, se usa "5 - Para Asignar"
+            bool exportado = ExportarAria.Disponible;
+            string origen = exportado ? ExportarAria.Exportar(paciente, plan, owner) : legacy.PathDICOMParaAsignar();
+            if (origen == null) return false;
             if (!Directory.Exists(origen)) { MessageBox.Show(owner, "No se accede a la carpeta de origen:\n" + origen, "DICOM"); return false; }
+            Func<string, string> tipo = a => exportado ? Path.GetFileName(Path.GetDirectoryName(a)) : Path.GetFileName(a).Substring(0, Math.Min(2, Path.GetFileName(a).Length));
 
             try
             {
                 Func<string, bool> es = f => CalcIndep_Carpeta.IO.ArchivoEsDePaciente(f, paciente.Id);
-                var archivos = Directory.GetFiles(origen, "*.dcm").Where(es).ToList();
-                var rp = archivos.Where(f => Path.GetFileName(f).StartsWith("RP")).Select(LeerRp).FirstOrDefault(r => r != null && Coincide(r, paciente, plan));
+                var archivos = exportado ? Directory.GetFiles(origen, "*.dcm", SearchOption.AllDirectories).ToList() : Directory.GetFiles(origen, "*.dcm").Where(es).ToList();
+                var rp = archivos.Where(f => tipo(f) == "RP").Select(LeerRp).FirstOrDefault(r => r != null && Coincide(r, paciente, plan));
                 if (rp == null) { MessageBox.Show(owner, "No se encontró en\n" + origen + "\nun RP que coincida con el plan " + plan.Id + " (ID, campos y UM).", "DICOM"); return false; }
 
                 var mover = new List<Tuple<string, string>>(); // origen, nombre en DRRs
-                var ri = archivos.Where(f => Path.GetFileName(f).StartsWith("RI")).Select(f => new { f, o = DICOMObject.Read(f) }).Where(x => Texto(x.o, "00081155") == rp.Uid).ToList();
+                var ri = archivos.Where(f => tipo(f) == "RI").Select(f => new { f, o = DICOMObject.Read(f) }).Where(x => Texto(x.o, "00081155") == rp.Uid).ToList();
                 var drr = ri.Where(x => rp.Setup.Contains(Texto(x.o, "30020002").Replace("-DRR", "")) && Texto(x.o, "30020002").EndsWith("-DRR")).ToList();
                 foreach (var x in drr) mover.Add(Tuple.Create(x.f, "RI." + Texto(x.o, "00080018")));
                 foreach (var pref in new[] { "RS", "CT" })
-                    foreach (var f in archivos.Where(a => Path.GetFileName(a).StartsWith(pref)))
+                    foreach (var f in archivos.Where(a => tipo(a) == pref))
                     {
                         var o = DICOMObject.Read(f);
                         if (Texto(o, "00200052") == rp.For) mover.Add(Tuple.Create(f, pref + "." + Texto(o, "00080018")));
@@ -54,8 +58,8 @@ namespace CalcIndep.Plugin
                 }
                 string destino = Path.Combine(legacy.PathDICOMInicios(), paciente.LastName.ToUpper() + ", " + paciente.FirstName + " " + idCorr);
                 if (enSuma) destino = Path.Combine(destino, plan.Id); // suma de planes: una subcarpeta por plan
-                int nCt = mover.Count(m => Path.GetFileName(m.Item1).StartsWith("CT")), nRs = mover.Count(m => Path.GetFileName(m.Item1).StartsWith("RS"));
-                var sobrantes = ri.Except(drr).ToList(); // RI del plan que no son DRR de setup: se borran (igual que el programa anterior, hasta migrar a DicomExport)
+                int nCt = mover.Count(m => tipo(m.Item1) == "CT"), nRs = mover.Count(m => tipo(m.Item1) == "RS");
+                var sobrantes = exportado ? new List<string>() : ri.Except(drr).Select(x => x.f).ToList(); // RI del plan que no son DRR de setup: se borran (como el programa anterior); en modo exportación el temporal se descarta entero
                 string sobran = sobrantes.Count > 0 ? "\nRI sobrantes del plan que se borran: " + sobrantes.Count : "";
                 string resumen = "RP: " + Path.GetFileName(rp.Path) + "\nDRR de setup: " + drr.Count + "\nEstructuras: " + nRs + "\nCortes CT: " + nCt + sobran +
                                  "\n\nDestino:\n" + destino + "\n\n¿Mover?";
@@ -72,10 +76,11 @@ namespace CalcIndep.Plugin
                 };
                 mueve(rp.Path, Path.Combine(destino, plan.Id + ".dcm"));
                 foreach (var m in mover) mueve(m.Item1, Path.Combine(dDrr, m.Item2 + ".dcm"));
-                if (fallos.Length == 0) foreach (var x in sobrantes) File.Delete(x.f);
+                if (fallos.Length == 0) foreach (var x in sobrantes) File.Delete(x);
                 if (fallos.Length > 0) MessageBox.Show(owner, "Se movieron " + ok + " archivos. No se movieron:\n" + fallos, "DICOM"); return fallos.Length == 0;
             }
             catch (Exception ex) { MessageBox.Show(owner, "Error al mover DICOM:\n" + ex, "DICOM"); return false; }
+            finally { if (exportado) try { Directory.Delete(origen, true); } catch { } }
         }
 
         static string Texto(DICOMObject o, string tag) { var e = o.FindFirst(tag); return e == null || e.DData == null ? "" : e.DData.ToString(); }

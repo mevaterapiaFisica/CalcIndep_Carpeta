@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Windows;
 using VMS.TPS.Common.Model.API;
@@ -7,8 +8,22 @@ namespace VMS.TPS
     // Punto de entrada que Eclipse invoca (script ESAPI compilado como DLL).
     public class Script
     {
+        static bool resolver;
+        // Eclipse no aplica redirecciones de versión a la DLL: si una dependencia pide otra versión (p.ej. Bcl.AsyncInterfaces 7 vs 8), se carga la de la carpeta del plugin.
+        static void ResolverDlls()
+        {
+            if (resolver) return; resolver = true;
+            string dir = System.IO.Path.GetDirectoryName(typeof(Script).Assembly.Location);
+            AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
+            {
+                string f = System.IO.Path.Combine(dir, new System.Reflection.AssemblyName(e.Name).Name + ".dll");
+                return System.IO.File.Exists(f) ? System.Reflection.Assembly.LoadFrom(f) : null;
+            };
+        }
+
         public void Execute(ScriptContext context)
         {
+            ResolverDlls();
             if (context.CurrentUser != null) CalcIndep.Plugin.EtapaCI.Usuario = context.CurrentUser.Name ?? context.CurrentUser.Id;
             if (context.PlanSetup == null)
             {
