@@ -280,7 +280,17 @@ namespace CalcIndep.Plugin
                 // mismo formato que el programa anterior: campo;sesgo%;sesgo cGy (0.1, cultura actual)
                 string txt = Path.Combine(carpeta, nombre + "_CI.txt");
                 File.WriteAllLines(txt, cal.Where(f => f.SesgoRel.HasValue).Select(f => f.Id + ";" + Math.Round(f.SesgoRel.Value, 1) + ";" + Math.Round(f.SesgoAbs.Value, 1)));
-                MessageBox.Show(this, "Se generó el informe:\n" + pdf + "\n\ny los sesgos en:\n" + txt, Title);
+                Mouse.OverrideCursor = null;
+                bool imprimir = MessageBox.Show(this, "Se generó el informe:\n" + pdf + "\n\ny los sesgos en:\n" + txt + "\n\n¿Imprimir el informe?", Title, MessageBoxButton.YesNo) == MessageBoxResult.Yes;
+                if (imprimir)
+                {
+                    var pd = new MigraDoc.Rendering.Printing.MigraDocPrintDocument();
+                    var rend = new MigraDoc.Rendering.DocumentRenderer(doc);
+                    rend.PrepareDocument();
+                    pd.Renderer = rend;
+                    var dlg = new System.Windows.Forms.PrintDialog();
+                    if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK) { pd.PrinterSettings = dlg.PrinterSettings; pd.Print(); }
+                }
             }
             catch (Exception ex) { MessageBox.Show(this, "No se pudo generar el informe:\n" + ex, Title); }
             finally { Mouse.OverrideCursor = null; foreach (var t in temporales) try { File.Delete(t); } catch { } temporales.Clear(); }
