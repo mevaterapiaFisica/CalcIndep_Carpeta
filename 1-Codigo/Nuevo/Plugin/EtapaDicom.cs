@@ -14,7 +14,7 @@ namespace CalcIndep.Plugin
     // DICOM de equipos DicomRT: busca en "5 - Para Asignar" el RP que coincide con el plan (ID, campos y UM) y mueve
     // RP + DRR de setup + RS + CT a "1 - Inicios\<APELLIDO, Nombre ID>\" (RP como <plan>.dcm; el resto en DRRs\<UID>.dcm; carpeta BACKUP).
     // Reemplaza las 3 variantes de dcm.cs (equipo / Eq3 / Quilmes; Quilmes queda fuera del alcance).
-    // ponytail: no borra los RI sobrantes (el programa viejo sí); se informan. Plan de una suma: subcarpeta por plan (enSuma).
+    // Borra los RI sobrantes del plan tras mover sin fallos (como el programa viejo). Plan de una suma: subcarpeta por plan (enSuma).
     public static class EtapaDicom
     {
         class Rp { public string Path, Uid, For, Plan, Id; public Dictionary<string, int> Campos = new Dictionary<string, int>(); public List<string> Setup = new List<string>(); }
@@ -55,7 +55,8 @@ namespace CalcIndep.Plugin
                 string destino = Path.Combine(legacy.PathDICOMInicios(), paciente.LastName.ToUpper() + ", " + paciente.FirstName + " " + idCorr);
                 if (enSuma) destino = Path.Combine(destino, plan.Id); // suma de planes: una subcarpeta por plan
                 int nCt = mover.Count(m => Path.GetFileName(m.Item1).StartsWith("CT")), nRs = mover.Count(m => Path.GetFileName(m.Item1).StartsWith("RS"));
-                string sobran = ri.Count > drr.Count ? "\nRI de otro tipo (no se mueven ni se borran): " + (ri.Count - drr.Count) : "";
+                var sobrantes = ri.Except(drr).ToList(); // RI del plan que no son DRR de setup: se borran (igual que el programa anterior, hasta migrar a DicomExport)
+                string sobran = sobrantes.Count > 0 ? "\nRI sobrantes del plan que se borran: " + sobrantes.Count : "";
                 string resumen = "RP: " + Path.GetFileName(rp.Path) + "\nDRR de setup: " + drr.Count + "\nEstructuras: " + nRs + "\nCortes CT: " + nCt + sobran +
                                  "\n\nDestino:\n" + destino + "\n\n¿Mover?";
                 if (MessageBox.Show(owner, resumen, "DICOM", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return false;
@@ -71,6 +72,7 @@ namespace CalcIndep.Plugin
                 };
                 mueve(rp.Path, Path.Combine(destino, plan.Id + ".dcm"));
                 foreach (var m in mover) mueve(m.Item1, Path.Combine(dDrr, m.Item2 + ".dcm"));
+                if (fallos.Length == 0) foreach (var x in sobrantes) File.Delete(x.f);
                 if (fallos.Length > 0) MessageBox.Show(owner, "Se movieron " + ok + " archivos. No se movieron:\n" + fallos, "DICOM"); return fallos.Length == 0;
             }
             catch (Exception ex) { MessageBox.Show(owner, "Error al mover DICOM:\n" + ex, "DICOM"); return false; }
