@@ -43,6 +43,7 @@ namespace CalcIndep.Plugin
             {
                 tarea = Task.Run(() =>
                 {
+                    escribir("Equipo local: " + cfg.AeLocal + " (" + cfg.IpLocal + ")" + (cfg.LocalFound ? " · config.local.ini" : " · sin config.local.ini, valores del ini compartido"));
                     escribir("Buscando las imágenes de referencia del plan...");
                     var series = new DicomBuscador(cfg).BuscarSeriesRI(pid, study);
                     var serie = SerieRI.Elegir(series, rp, 0, null, false);
