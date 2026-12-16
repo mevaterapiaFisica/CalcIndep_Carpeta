@@ -26,6 +26,7 @@ namespace CalcIndep.Plugin
             if (eq == null || !eq.DicomRT || legacy == null || !legacy.EsDicomRT) { Avisos.Mostrar(owner, "Este equipo no opera por DICOM RT.", "DICOM"); return false; }
             // con DicomExport_config.ini se exporta desde ARIA a una carpeta temporal (una subcarpeta por tipo); si no, se usa "5 - Para Asignar"
             bool exportado = ExportarAria.Disponible;
+            if (!exportado) Avisos.Mostrar(owner, "Exportación desde ARIA desactivada: no existe DicomExport_config.ini en\n" + ExportarAria.IniPath + "\nSe busca el DICOM ya exportado en \"5 - Para Asignar\".", "DICOM");
             string origen = exportado ? ExportarAria.Exportar(paciente, plan, owner) : legacy.PathDICOMParaAsignar();
             if (origen == null) return false;
             if (!Directory.Exists(origen)) { Avisos.Mostrar(owner, "No se accede a la carpeta de origen:\n" + origen, "DICOM"); return false; }
