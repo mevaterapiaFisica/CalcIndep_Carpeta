@@ -25,12 +25,6 @@ namespace CalcIndep.Plugin
 
             var legacy = LegacyEquipo.seleccionarEquipo(plan);
             bool hoja = !string.IsNullOrEmpty(legacy.HojaRefToIso) && legacy.HojaRefToIso != "null";
-            var resumen = new StringBuilder("Plan " + plan.Id + " (" + paciente.Id + ")\n");
-            foreach (var c in cs)
-                resumen.AppendLine("Iso " + c.NumeroIso + ":  X " + Math.Round(c.Mm.X, 1) + "  Y " + Math.Round(c.Mm.Y, 1) + "  Z " + Math.Round(c.Mm.Z, 1) + " mm");
-            resumen.AppendLine().Append(hoja ? "Se cargan en la planilla RefToIso: " + legacy.HojaRefToIso : "El equipo no tiene RefToIso: se generan archivos txt en la carpeta del paciente.");
-            resumen.Append("\n\n¿Continuar?");
-            if (MessageBox.Show(owner, resumen.ToString(), "Corrimientos", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return false;
 
             try
             {

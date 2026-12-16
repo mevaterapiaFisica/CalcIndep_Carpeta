@@ -16,7 +16,7 @@ Usuario: físico médico de Mevaterapia; prueba en Eclipse 13.6 real y pasa capt
 - Commits sin pushear a `origin/master` (pushear solo si el usuario lo pide).
 
 ## Cómo compilar y probar
-- `dotnet build Plugin/Plugin.csproj -c Release -p:Platform=x64 -p:EclipseVersion=13_6 -p:OutDir=bin/pruebaN/` (desde `Nuevo/`). Carpeta NUEVA cada vez (Eclipse bloquea la DLL cargada); el usuario copia la carpeta COMPLETA a Eclipse. **Última: `bin/prueba36`** (siguiente: 37; ventana nueva `VentanaPrincipal`, SIN PROBAR en Eclipse).
+- `dotnet build Plugin/Plugin.csproj -c Release -p:Platform=x64 -p:EclipseVersion=13_6 -p:OutDir=bin/pruebaN/` (desde `Nuevo/`). Carpeta NUEVA cada vez (Eclipse bloquea la DLL cargada); el usuario copia la carpeta COMPLETA a Eclipse. **Última: `bin/prueba37`** (siguiente: 38; ventana nueva `VentanaPrincipal`, SIN PROBAR en Eclipse).
 - Herramientas del entorno: las barras invertidas se pierden en heredocs de Bash/Python (usar Edit/Write para strings con `\`); no hay Python instalado; `pip` denegado.
 - Commits con la línea `Co-Authored-By` que indique el sistema.
 
@@ -62,3 +62,4 @@ prueba33: DICOM borra los RI sobrantes del plan tras mover sin fallos (como el v
 prueba34: **exportación DICOM desde ARIA** (DicomExport.Core integrado como fuentes en `Plugin/DicomExport/`, copiadas de `\\fisica0\...\1-En desarrollo\DicomExtract\DicomExport.Core`; DLLs en `Nuevo/lib/DicomExport`: EvilDICOM 3.0.8998.340 + Microsoft.Extensions 8.0 reemplazan EvilDICOM 2, Bcl.AsyncInterfaces 7 y DiagnosticSource 7; `Script.cs` resuelve DLLs desde la carpeta del plugin porque Eclipse no aplica bindingRedirect). `EtapaDicom`: si existe `DicomExport_config.ini` en la carpeta del programa (plantilla `Insumos/DicomExport_config.ini`; hay que poner `VMSFD_PATH` correcto y AE/IP de la PC registrados en el daemon y en DBDicom) exporta RP+RS+CT+serie RI (C-FIND por plan) a un temporal y mueve igual que antes; sin el ini usa `5 - Para Asignar` como hasta ahora. SIN PROBAR contra el daemon. CI de SRS: rama cerrada (no lleva CI).
 prueba35: la exportación DICOM usa también `%LOCALAPPDATA%\DicomExtract\config.local.ini` por PC (AE_LOCAL/IP_LOCAL), como DicomExtract; el log de la exportación muestra qué AE/IP usa.
 prueba36: el DicomExport_config.ini se busca junto a la DLL del plugin y, si no, en RutaPrograma (carpeta de datos \\ARIAMEVADB-SVR..., NO la del plugin; en prueba35 no se encontraba y caía al modo viejo). El log muestra la ruta del ini.
+prueba37: corrimientos se cargan directo en RefToIso, sin pregunta previa.
