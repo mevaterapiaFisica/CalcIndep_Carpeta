@@ -42,6 +42,7 @@ namespace CalcIndep.Plugin
 
             var log = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(10), MinHeight = 120 };
             var w = new Window { Title = "Exportando DICOM desde ARIA", Width = 520, Height = 260, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = log, WindowStyle = WindowStyle.ToolWindow };
+            Estilo.Preparar(w);
             Action<string> escribir = m => w.Dispatcher.BeginInvoke(new Action(() => { log.AppendText(m + "\n"); log.ScrollToEnd(); }));
             Exception error = null;
             Task tarea = null;

@@ -78,6 +78,7 @@ namespace CalcIndep.Plugin
             equipo = Equipos.Buscar(infos[0].EquipoId);
             Title = "Armado de carpeta" + (esSuma ? " - suma " + suma.Id : " - " + planes[0].Id);
             Width = 1100; Height = 780;
+            Estilo.Aplicar(this); Estilo.Primario(btnAceptar);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
             // ---- izquierda ----
@@ -285,6 +286,7 @@ namespace CalcIndep.Plugin
                 }
                 detalle.Children.Add(editorOrden);
                 var ok = new Button { Content = Hecha(Orden_) ? "Actualizar orden" : "Confirmar orden", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 10, 0, 0), FontWeight = FontWeights.Bold, IsEnabled = !ocupado };
+                Estilo.Primario(ok);
                 ok.Click += (s, e) => ConfirmarOrden();
                 detalle.Children.Add(ok);
                 return;
@@ -295,8 +297,25 @@ namespace CalcIndep.Plugin
             if (Bloqueada(f)) { detalle.Children.Add(Texto("Primero confirmá el orden de campos.")); return; }
             Est e2; estado.TryGetValue(f.Clave, out e2);
             var run = new Button { Content = e2 == Est.Hecha ? "Repetir" : "Ejecutar", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 10, 0, 0), FontWeight = FontWeights.Bold, IsEnabled = !ocupado };
+            Estilo.Primario(run);
             run.Click += (s, e) => Correr(f);
             detalle.Children.Add(run);
+        }
+
+        // estado de cada tarea para la franja de las ventanas secundarias: 0 pendiente, 1 hecha, 2 en curso, 3 falló
+        static readonly Dictionary<string, string> Cortos = new Dictionary<string, string>
+        { { "Orden", "Orden" }, { "Corrimientos", "Corrim." }, { "Ppf", "PPF" }, { "Imagenes", "DRR" }, { "Posic", "Posic." }, { "Capturas", "Capturas" }, { "CI", "CI" }, { "Informe", "Informe" }, { "Dicom", "DICOM" } };
+
+        internal List<Tuple<string, int>> Chips()
+        {
+            var r = new List<Tuple<string, int>>();
+            foreach (var f in Filas().Where(x => x.Modo != Modo.NoAplica && x.Modo != Modo.Manual))
+            {
+                Est e; estado.TryGetValue(f.Clave, out e);
+                int s = f.Clave == claveActual ? 2 : e == Est.Hecha ? 1 : e == Est.Falla ? 3 : 0;
+                string corto; r.Add(Tuple.Create(Cortos.TryGetValue(f.Clave, out corto) ? corto : f.Nombre, s));
+            }
+            return r;
         }
 
         // avisos de las etapas: se muestran en el detalle de la tarea en curso en vez de una ventana emergente

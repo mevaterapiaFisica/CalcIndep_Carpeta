@@ -52,7 +52,8 @@ namespace CalcIndep.Plugin
             etapas = plan is PlanSum ? ((PlanSum)plan).PlanSetups.ToList() : new List<PlanSetup> { (PlanSetup)plan };
             primero = etapas.First();
             Title = "Informe - " + plan.Id;
-            Width = 480; SizeToContent = SizeToContent.Height;
+            Width = 560; SizeToContent = SizeToContent.Height;
+            Estilo.Preparar(this);
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
             string dirImg = Path.Combine(RutaPrograma, "Imagenes");
@@ -113,6 +114,7 @@ namespace CalcIndep.Plugin
             };
 
             var generar = new Button { Content = "Generar PDF", Width = 110, Margin = new Thickness(0, 10, 8, 0) };
+            Estilo.Primario(generar);
             generar.Click += (s, e) => Generar();
             var cerrar = new Button { Content = "Cerrar", Width = 90, Margin = new Thickness(0, 10, 0, 0) };
             cerrar.Click += (s, e) => Close();

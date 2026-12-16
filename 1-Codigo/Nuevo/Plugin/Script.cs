@@ -34,6 +34,7 @@ namespace VMS.TPS
                 if (sumas.Count > 1)
                 {
                     var w = new Window { Title = "Suma de planes", Width = 320, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+                    CalcIndep.Plugin.Estilo.Aplicar(w);
                     var lista = new System.Windows.Controls.ListBox { ItemsSource = sumas.Select(x => x.Id).ToList(), SelectedIndex = 0, Margin = new Thickness(8) };
                     var ok = new System.Windows.Controls.Button { Content = "Aceptar", Margin = new Thickness(8) };
                     ok.Click += (s, e) => w.DialogResult = true;

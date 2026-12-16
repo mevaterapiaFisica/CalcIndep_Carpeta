@@ -69,6 +69,7 @@ namespace CalcIndep.Plugin
                 var elegido = new Window { Title = "Plan CI", Width = 300, SizeToContent = SizeToContent.Height, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
                 var lista = new ListBox { ItemsSource = candidatos.Select(p => p.Id).ToList(), SelectedIndex = 0, Margin = new Thickness(8) };
                 var ok = new Button { Content = "Aceptar", Margin = new Thickness(8) };
+                Estilo.Primario(ok); Estilo.Preparar(elegido);
                 ok.Click += (s, e) => elegido.DialogResult = true;
                 var sp = new StackPanel();
                 sp.Children.Add(new TextBlock { Text = "Hay más de un plan CI. Elegir:", Margin = new Thickness(8, 8, 8, 0) });
@@ -86,6 +87,7 @@ namespace CalcIndep.Plugin
             this.paciente = paciente; this.plan = plan;
             Title = "Cálculo independiente - " + plan.Id;
             Width = 1180; Height = 640;
+            Estilo.Preparar(this);
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
             foreach (var b in plan.Beams.Where(b => !b.IsSetupField))
@@ -128,6 +130,7 @@ namespace CalcIndep.Plugin
             DockPanel.SetDock(top, Dock.Top); izq.Children.Add(top);
             var botones = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
             generar.Click += (s, e) => Generar();
+            Estilo.Primario(generar);
             var cerrar = new Button { Content = "Cerrar", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 10, 0, 0) };
             cerrar.Click += (s, e) => Close();
             botones.Children.Add(generar); botones.Children.Add(cerrar);

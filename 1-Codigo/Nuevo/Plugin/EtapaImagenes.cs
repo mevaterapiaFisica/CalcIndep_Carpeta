@@ -193,6 +193,7 @@ namespace CalcIndep.Plugin
             if (archivos.Count == 0) return 0;
 
             var w = new Window { Title = "Imágenes extra del paciente", Width = 560, Height = 560, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            Estilo.Preparar(w);
             var filas = new StackPanel { Margin = new Thickness(8) };
             var items = new List<Tuple<CheckBox, TextBox, string>>();
             for (int i = 0; i < archivos.Count; i++)
@@ -210,6 +211,7 @@ namespace CalcIndep.Plugin
             }
             int movidas = 0;
             var ok = new Button { Content = "Guardar seleccionadas", Margin = new Thickness(8), Padding = new Thickness(10, 3, 10, 3) };
+            Estilo.Primario(ok);
             ok.Click += (s, e) =>
             {
                 foreach (var it in items.Where(x => x.Item1.IsChecked == true))

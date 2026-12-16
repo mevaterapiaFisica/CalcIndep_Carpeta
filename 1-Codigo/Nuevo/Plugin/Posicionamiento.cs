@@ -290,6 +290,7 @@ namespace CalcIndep.Plugin
 
             const int W = 560, H = 500;
             var w = new Window { Title = "Posicionamiento 3D", Width = 900, Height = 640, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            Estilo.Preparar(w);
             var lista = new ListBox { Height = 200 };
             var filas = new List<Tuple<CheckBox, TextBox, Campo>>();
             foreach (var c in campos)
@@ -337,6 +338,7 @@ namespace CalcIndep.Plugin
 
             int guardadas = 0;
             var ok = new Button { Content = "Guardar tildados", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 8, 0, 0) };
+            Estilo.Primario(ok);
             ok.Click += (s, e) =>
             {
                 System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
