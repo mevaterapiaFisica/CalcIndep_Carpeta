@@ -175,8 +175,9 @@ namespace CalcIndep.Plugin
             add("Corrimientos", "Corrimientos", "Calcula el corrimiento de cada isocentro respecto de la referencia y lo carga en la planilla RefToIso (o en un txt si el equipo no la tiene).", F(Etapa.Corrimientos).Modo, F(Etapa.Corrimientos).Nota, () => PorPlan(p => EtapaCorrimientos.Ejecutar(paciente, p, this)));
             add("Ppf", "PPF", "Genera el archivo PPF del plan con el orden de campos confirmado.", F(Etapa.Ppf).Modo, F(Etapa.Ppf).Nota, GenerarPpf);
             add("Imagenes", "DRR de los campos", "Guarda el DRR de cada campo con láminas y reglilla en la carpeta de imágenes del equipo.", F(Etapa.Imagenes).Modo == Modo.NoAplica ? Modo.NoAplica : Modo.Auto, F(Etapa.Imagenes).Nota, () => PorPlan(p => EtapaImagenes.Ejecutar(paciente, p, this, () => Orden(p))));
-            add("Posic", "Posicionamiento 3D y capturas", "Abre el posicionamiento 3D (contorno de los campos sobre la piel) y permite sumar capturas sueltas del paciente.", F(Etapa.Imagenes).Modo == Modo.NoAplica ? Modo.NoAplica : Modo.Guiado,
+            add("Posic", "Posicionamiento 3D", "Abre el posicionamiento 3D (contorno de los campos sobre la piel).", F(Etapa.Imagenes).Modo == Modo.NoAplica ? Modo.NoAplica : Modo.Guiado,
                 DetectorTecnica.EsMama(infos[0]) ? "mama: campos tildados" : "", () => PorPlan(p => EtapaImagenes.Posicionar(paciente, p, this)));
+            add("Capturas", "Capturas extra", "Suma a las imágenes del plan capturas sueltas del paciente (carpeta Imagenes del programa), con nombre a elección.", F(Etapa.Imagenes).Modo == Modo.NoAplica ? Modo.NoAplica : Modo.Guiado, "", () => EtapaImagenes.Capturas(paciente, planes[0], this));
             add("CI", "Cálculo independiente", "Calcula el CI contra el plan CI del curso y genera el PDF y el _CI.txt.", F(Etapa.CalculoIndep).Modo, F(Etapa.CalculoIndep).Nota, () => PorPlan(p => EtapaCI.Ejecutar(paciente, p, this)));
             add("Informe", "Informe", esSuma ? "Informe con dosis, isodosis e imágenes. En una suma se elige entre el informe de la suma o uno por plan." : "Informe con dosis, isodosis e imágenes.", F(Etapa.Informe).Modo, F(Etapa.Informe).Nota, Informe);
             add("Dicom", "Mover DICOM", "Mueve RP, DRR, RS y CT desde 5 - Para Asignar a 1 - Inicios" + (esSuma ? " (una subcarpeta por plan)." : "."), F(Etapa.Dicom).Modo, F(Etapa.Dicom).Nota, () => PorPlan(p => EtapaDicom.Ejecutar(paciente, p, this, esSuma)));
@@ -257,6 +258,7 @@ namespace CalcIndep.Plugin
         {
             detalle.Children.Clear();
             detalle.Children.Add(new TextBlock { Text = "DETALLE", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Gris });
+            List<string> avG; if (avisos.TryGetValue("_", out avG)) detalle.Children.Add(CajaAvisos(avG));
             var f = filas.FirstOrDefault(x => x.Clave == seleccion);
             if (f == null)
             {
@@ -325,7 +327,7 @@ namespace CalcIndep.Plugin
         // ---- acciones ----
         void Aceptar()
         {
-            if (equipo == null) { MessageBox.Show(this, "El equipo '" + infos[0].EquipoId + "' no está en la tabla de equipos.", Title); return; }
+            if (equipo == null) { avisos["_"] = new List<string> { "El equipo '" + infos[0].EquipoId + "' no está en la tabla de equipos." }; seleccion = null; ArmarDetalle(Filas()); return; }
             confirmado = true; estado.Clear(); seleccion = Orden_;
             Refrescar();
             CorrerAutos();

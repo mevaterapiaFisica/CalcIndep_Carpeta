@@ -46,6 +46,16 @@ static class Program
         Esperar(Flujo.Proponer(Tecnica.Static3DC, Equipos.Buscar("SJ1HY"), EstadoPlan.TreatmentApproved, false, igrt: true)
             .Single(e => e.Etapa == Etapa.CalculoIndep).Modo == Modo.NoAplica, "IGRT manual desactiva CI");
 
+        // modos de imágenes y CI por técnica (de ahí salen DRR y Posicionamiento en la ventana)
+        var eq1 = Equipos.Buscar("Equipo 2 6EX");
+        Esperar(Flujo.Proponer(Tecnica.IMRT, eq1, EstadoPlan.PlanningApproved, false).Single(e => e.Etapa == Etapa.Imagenes).Modo == Modo.Guiado, "imágenes IMRT guiado");
+        Esperar(Flujo.Proponer(Tecnica.IMRT, eq1, EstadoPlan.PlanningApproved, true).Single(e => e.Etapa == Etapa.Imagenes).Modo == Modo.Auto, "imágenes mama auto");
+        Esperar(Flujo.Proponer(Tecnica.Electrones, eq1, EstadoPlan.PlanningApproved, false).Single(e => e.Etapa == Etapa.Imagenes).Modo == Modo.Auto, "imágenes electrones auto");
+        Esperar(Flujo.Proponer(Tecnica.Static3DC, eq1, EstadoPlan.PlanningApproved, false).Single(e => e.Etapa == Etapa.CalculoIndep).Modo == Modo.Guiado, "CI en 3DC");
+        Esperar(Flujo.Proponer(Tecnica.IMRT, eq1, EstadoPlan.PlanningApproved, false).Single(e => e.Etapa == Etapa.CalculoIndep).Modo == Modo.NoAplica, "sin CI en IMRT");
+        Esperar(Flujo.Proponer(Tecnica.SBRT_HazSRS, Equipos.Buscar("D-2300CD"), EstadoPlan.PlanningApproved, false).Single(e => e.Etapa == Etapa.CalculoIndep).Modo == Modo.NoAplica, "SRS sin CI");
+        Esperar(Flujo.Proponer(Tecnica.Static3DC, null, EstadoPlan.PlanningApproved, false).Single(e => e.Etapa == Etapa.Dicom).Modo == Modo.NoAplica, "sin equipo no hay DICOM");
+
         // corrimientos
         var isos = new[] { new Vec3(0, 0, 0), new Vec3(10, -20, 30.04) };
         var cs = Corrimientos.Calcular(isos, "HeadFirstSupine");

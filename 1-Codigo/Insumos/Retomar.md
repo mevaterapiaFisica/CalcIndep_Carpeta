@@ -16,7 +16,7 @@ Usuario: físico médico de Mevaterapia; prueba en Eclipse 13.6 real y pasa capt
 - Commits sin pushear a `origin/master` (pushear solo si el usuario lo pide).
 
 ## Cómo compilar y probar
-- `dotnet build Plugin/Plugin.csproj -c Release -p:Platform=x64 -p:EclipseVersion=13_6 -p:OutDir=bin/pruebaN/` (desde `Nuevo/`). Carpeta NUEVA cada vez (Eclipse bloquea la DLL cargada); el usuario copia la carpeta COMPLETA a Eclipse. **Última: `bin/prueba40`** (siguiente: 41; ventana nueva `VentanaPrincipal`, SIN PROBAR en Eclipse).
+- `dotnet build Plugin/Plugin.csproj -c Release -p:Platform=x64 -p:EclipseVersion=13_6 -p:OutDir=bin/pruebaN/` (desde `Nuevo/`). Carpeta NUEVA cada vez (Eclipse bloquea la DLL cargada); el usuario copia la carpeta COMPLETA a Eclipse. **Última: `bin/prueba41`** (siguiente: 42; ventana nueva `VentanaPrincipal`, SIN PROBAR en Eclipse).
 - Herramientas del entorno: las barras invertidas se pierden en heredocs de Bash/Python (usar Edit/Write para strings con `\`); no hay Python instalado; `pip` denegado.
 - Commits con la línea `Co-Authored-By` que indique el sistema.
 
@@ -66,3 +66,4 @@ prueba37: corrimientos se cargan directo en RefToIso, sin pregunta previa.
 prueba38: DICOM mueve sin preguntar; CI sin impresión (genera PDF y _CI.txt y cierra).
 prueba39: avisos de las etapas (falta algo / errores) van al panel de detalle de la tarea (caja ámbar, la tarea se selecciona sola) vía Avisos.Mostrar; ya no hay MessageBox en esas etapas.
 prueba40: DRR de los campos automática (Posic sigue guiada); DICOM avisa en el detalle la ruta donde busca DicomExport_config.ini si no lo encuentra (en la captura del usuario caía al modo viejo).
+prueba41: tarea nueva 'Capturas extra' separada de 'Posicionamiento 3D' (a pedido, falla con aviso si no hay capturas); aviso 'equipo no está en la tabla' en el detalle; tests de modos de Flujo en Core.Tests. El código viejo crearInforme/crearInformeSuma NO se tocó: lo usa el programa en uso clínico (crearInforme.Curso, EstructurasDVHInforme); el plugin nuevo no lo compila. Borrarlo recién cuando el programa viejo se retire.

@@ -49,7 +49,7 @@ namespace CalcIndep.Plugin
             catch (Exception ex) { Mouse(false); Avisos.Mostrar(owner, "No se pudieron guardar las imágenes:\n" + ex, "Guardar imágenes"); return false; }
         }
 
-        // posicionamiento 3D + capturas extra sueltas (tarea aparte, la pide el usuario); en mama y electrones se tildan todos los campos
+        // posicionamiento 3D (tarea aparte, la pide el usuario); en mama y electrones se tildan todos los campos
         public static bool Posicionar(Patient paciente, PlanSetup plan, Window owner)
         {
             var legacy = LegacyEquipo.seleccionarEquipo(plan);
@@ -60,10 +60,23 @@ namespace CalcIndep.Plugin
                 string carpeta = CalcIndep_Carpeta.IO.crearCarpetaPacienteImagenes(paciente.LastName, paciente.FirstName, paciente.Id, plan.Course.Id, plan.Id, legacy.DicomID);
                 bool auto = DetectorTecnica.EsMama(LectorPlan.Leer(plan)) || plan.Beams.Any(b => !b.IsSetupField && EsElectrones(b));
                 Posicionamiento.Ejecutar(plan, carpeta, auto, owner);
-                Extras(paciente, carpeta, owner);
                 return true;
             }
             catch (Exception ex) { Mouse(false); Avisos.Mostrar(owner, "No se pudo completar el posicionamiento:\n" + ex, "Posicionamiento"); return false; }
+        }
+
+        // capturas sueltas del paciente (carpeta Imagenes del programa) que se suman a las imágenes del plan; tarea aparte, a pedido
+        public static bool Capturas(Patient paciente, PlanSetup plan, Window owner)
+        {
+            var legacy = LegacyEquipo.seleccionarEquipo(plan);
+            if (legacy == null) { Avisos.Mostrar(owner, "No se pudo determinar el equipo del plan.", "Capturas"); return false; }
+            try
+            {
+                string carpeta = CalcIndep_Carpeta.IO.crearCarpetaPacienteImagenes(paciente.LastName, paciente.FirstName, paciente.Id, plan.Course.Id, plan.Id, legacy.DicomID);
+                if (Extras(paciente, carpeta, owner) == 0) { Avisos.Mostrar(owner, "No hay capturas del paciente para sumar (o no se eligió ninguna).", "Capturas"); return false; }
+                return true;
+            }
+            catch (Exception ex) { Avisos.Mostrar(owner, "No se pudieron guardar las capturas:\n" + ex, "Capturas"); return false; }
         }
 
         // orden natural por ID (Campo 2 < Campo 10), solo para los campos de setup
