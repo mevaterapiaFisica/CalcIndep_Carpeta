@@ -177,7 +177,7 @@ namespace CalcIndep.Plugin
             add("Imagenes", "DRR de los campos", "Guarda el DRR de cada campo con láminas y reglilla en la carpeta de imágenes del equipo.", F(Etapa.Imagenes).Modo, F(Etapa.Imagenes).Nota, () => PorPlan(p => EtapaImagenes.Ejecutar(paciente, p, this, () => Orden(p))));
             add("Posic", "Posicionamiento 3D y capturas", "Abre el posicionamiento 3D (contorno de los campos sobre la piel) y permite sumar capturas sueltas del paciente.", F(Etapa.Imagenes).Modo == Modo.NoAplica ? Modo.NoAplica : Modo.Guiado,
                 DetectorTecnica.EsMama(infos[0]) ? "mama: campos tildados" : "", () => PorPlan(p => EtapaImagenes.Posicionar(paciente, p, this)));
-            add("CI", "Cálculo independiente", "Calcula el CI contra el plan CI del curso y genera el PDF y el _CI.txt; después pregunta si imprimir.", F(Etapa.CalculoIndep).Modo, F(Etapa.CalculoIndep).Nota, () => PorPlan(p => EtapaCI.Ejecutar(paciente, p, this)));
+            add("CI", "Cálculo independiente", "Calcula el CI contra el plan CI del curso y genera el PDF y el _CI.txt.", F(Etapa.CalculoIndep).Modo, F(Etapa.CalculoIndep).Nota, () => PorPlan(p => EtapaCI.Ejecutar(paciente, p, this)));
             add("Informe", "Informe", esSuma ? "Informe con dosis, isodosis e imágenes. En una suma se elige entre el informe de la suma o uno por plan." : "Informe con dosis, isodosis e imágenes.", F(Etapa.Informe).Modo, F(Etapa.Informe).Nota, Informe);
             add("Dicom", "Mover DICOM", "Mueve RP, DRR, RS y CT desde 5 - Para Asignar a 1 - Inicios" + (esSuma ? " (una subcarpeta por plan)." : "."), F(Etapa.Dicom).Modo, F(Etapa.Dicom).Nota, () => PorPlan(p => EtapaDicom.Ejecutar(paciente, p, this, esSuma)));
             return r;

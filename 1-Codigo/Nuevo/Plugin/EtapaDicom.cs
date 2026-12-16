@@ -60,10 +60,6 @@ namespace CalcIndep.Plugin
                 if (enSuma) destino = Path.Combine(destino, plan.Id); // suma de planes: una subcarpeta por plan
                 int nCt = mover.Count(m => tipo(m.Item1) == "CT"), nRs = mover.Count(m => tipo(m.Item1) == "RS");
                 var sobrantes = exportado ? new List<string>() : ri.Except(drr).Select(x => x.f).ToList(); // RI del plan que no son DRR de setup: se borran (como el programa anterior); en modo exportación el temporal se descarta entero
-                string sobran = sobrantes.Count > 0 ? "\nRI sobrantes del plan que se borran: " + sobrantes.Count : "";
-                string resumen = "RP: " + Path.GetFileName(rp.Path) + "\nDRR de setup: " + drr.Count + "\nEstructuras: " + nRs + "\nCortes CT: " + nCt + sobran +
-                                 "\n\nDestino:\n" + destino + "\n\n¿Mover?";
-                if (MessageBox.Show(owner, resumen, "DICOM", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return false;
 
                 Directory.CreateDirectory(Path.Combine(destino, "BACKUP"));
                 string dDrr = Path.Combine(destino, "DRRs"); Directory.CreateDirectory(dDrr);

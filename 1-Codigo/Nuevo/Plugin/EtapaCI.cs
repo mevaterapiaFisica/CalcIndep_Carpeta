@@ -283,16 +283,6 @@ namespace CalcIndep.Plugin
                 File.WriteAllLines(txt, cal.Where(f => f.SesgoRel.HasValue).Select(f => f.Id + ";" + Math.Round(f.SesgoRel.Value, 1) + ";" + Math.Round(f.SesgoAbs.Value, 1)));
                 Mouse.OverrideCursor = null;
                 hecho = true;
-                bool imprimir = MessageBox.Show(this, "¿Imprimir el informe?", Title, MessageBoxButton.YesNo) == MessageBoxResult.Yes;
-                if (imprimir)
-                {
-                    var pd = new MigraDoc.Rendering.Printing.MigraDocPrintDocument();
-                    var rend = new MigraDoc.Rendering.DocumentRenderer(doc);
-                    rend.PrepareDocument();
-                    pd.Renderer = rend;
-                    var dlg = new System.Windows.Forms.PrintDialog();
-                    if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK) { pd.PrinterSettings = dlg.PrinterSettings; pd.Print(); }
-                }
                 Close();
             }
             catch (Exception ex) { MessageBox.Show(this, "No se pudo generar el informe:\n" + ex, Title); }
