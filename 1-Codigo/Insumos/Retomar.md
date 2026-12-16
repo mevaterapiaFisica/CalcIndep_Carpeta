@@ -16,7 +16,7 @@ Usuario: físico médico de Mevaterapia; prueba en Eclipse 13.6 real y pasa capt
 - Commits sin pushear a `origin/master` (pushear solo si el usuario lo pide).
 
 ## Cómo compilar y probar
-- `dotnet build Plugin/Plugin.csproj -c Release -p:Platform=x64 -p:EclipseVersion=13_6 -p:OutDir=bin/pruebaN/` (desde `Nuevo/`). Carpeta NUEVA cada vez (Eclipse bloquea la DLL cargada); el usuario copia la carpeta COMPLETA a Eclipse. **Última: `bin/prueba38`** (siguiente: 39; ventana nueva `VentanaPrincipal`, SIN PROBAR en Eclipse).
+- `dotnet build Plugin/Plugin.csproj -c Release -p:Platform=x64 -p:EclipseVersion=13_6 -p:OutDir=bin/pruebaN/` (desde `Nuevo/`). Carpeta NUEVA cada vez (Eclipse bloquea la DLL cargada); el usuario copia la carpeta COMPLETA a Eclipse. **Última: `bin/prueba39`** (siguiente: 40; ventana nueva `VentanaPrincipal`, SIN PROBAR en Eclipse).
 - Herramientas del entorno: las barras invertidas se pierden en heredocs de Bash/Python (usar Edit/Write para strings con `\`); no hay Python instalado; `pip` denegado.
 - Commits con la línea `Co-Authored-By` que indique el sistema.
 
@@ -64,3 +64,4 @@ prueba35: la exportación DICOM usa también `%LOCALAPPDATA%\DicomExtract\config
 prueba36: el DicomExport_config.ini se busca junto a la DLL del plugin y, si no, en RutaPrograma (carpeta de datos \\ARIAMEVADB-SVR..., NO la del plugin; en prueba35 no se encontraba y caía al modo viejo). El log muestra la ruta del ini.
 prueba37: corrimientos se cargan directo en RefToIso, sin pregunta previa.
 prueba38: DICOM mueve sin preguntar; CI sin impresión (genera PDF y _CI.txt y cierra).
+prueba39: avisos de las etapas (falta algo / errores) van al panel de detalle de la tarea (caja ámbar, la tarea se selecciona sola) vía Avisos.Mostrar; ya no hay MessageBox en esas etapas.

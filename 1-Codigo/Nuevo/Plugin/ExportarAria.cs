@@ -31,7 +31,7 @@ namespace CalcIndep.Plugin
             // ESAPI solo en el hilo de UI: los UIDs se leen acá, la red corre en otro hilo
             string rp = plan.UID, pid = paciente.Id;
             var ss = plan.StructureSet;
-            if (ss == null || ss.Image == null) { MessageBox.Show(owner, "El plan no tiene structure set con imagen.", "DICOM"); return null; }
+            if (ss == null || ss.Image == null) { Avisos.Mostrar(owner, "El plan no tiene structure set con imagen.", "DICOM"); return null; }
             var uids = new PlanUids { RpUid = rp, RsUid = ss.UID, CtSeriesUid = ss.Image.Series.UID };
             string study = ss.Image.Series.Study.UID;
 
@@ -67,7 +67,7 @@ namespace CalcIndep.Plugin
             w.ShowDialog();
             if (error != null || !cerrada)
             {
-                MessageBox.Show(owner, "No se pudo exportar desde ARIA:\n" + (error == null ? "cancelado" : error.Message), "DICOM");
+                Avisos.Mostrar(owner, "No se pudo exportar desde ARIA:\n" + (error == null ? "cancelado" : error.Message), "DICOM");
                 try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
                 return null;
             }

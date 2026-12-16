@@ -23,7 +23,7 @@ namespace CalcIndep.Plugin
         {
             var legacy = LegacyEquipo.seleccionarEquipo(plan);
             var eq = Equipos.Buscar(plan.Beams.First().TreatmentUnit.Id);
-            if (legacy == null || eq == null || !eq.GuardaImagenes) { MessageBox.Show(owner, "Este equipo no guarda imágenes.", "Guardar imágenes"); return false; }
+            if (legacy == null || eq == null || !eq.GuardaImagenes) { Avisos.Mostrar(owner, "Este equipo no guarda imágenes.", "Guardar imágenes"); return false; }
 
             // setup primero (orden de ESAPI); los de tratamiento en el orden real que elige el usuario (ESAPI solo conoce el de creación)
             var tratamiento = plan.Beams.Where(b => !b.IsSetupField && Elegible(b)).ToList();
@@ -32,7 +32,7 @@ namespace CalcIndep.Plugin
             var electrones = campos.Where(EsElectrones).ToList();
             campos = campos.Except(electrones).ToList();
             var sinDrr = campos.Where(b => b.ReferenceImage == null).Select(b => b.Id).ToList();
-            if (sinDrr.Count > 0) { MessageBox.Show(owner, "Campos sin imagen DRR generada: " + string.Join(", ", sinDrr) + "\nGenerarlas en Eclipse y repetir.", "Guardar imágenes"); return false; }
+            if (sinDrr.Count > 0) { Avisos.Mostrar(owner, "Campos sin imagen DRR generada: " + string.Join(", ", sinDrr) + "\nGenerarlas en Eclipse y repetir.", "Guardar imágenes"); return false; }
 
             try
             {
@@ -46,7 +46,7 @@ namespace CalcIndep.Plugin
 
                 return true;
             }
-            catch (Exception ex) { Mouse(false); MessageBox.Show(owner, "No se pudieron guardar las imágenes:\n" + ex, "Guardar imágenes"); return false; }
+            catch (Exception ex) { Mouse(false); Avisos.Mostrar(owner, "No se pudieron guardar las imágenes:\n" + ex, "Guardar imágenes"); return false; }
         }
 
         // posicionamiento 3D + capturas extra sueltas (tarea aparte, la pide el usuario); en mama y electrones se tildan todos los campos
@@ -54,7 +54,7 @@ namespace CalcIndep.Plugin
         {
             var legacy = LegacyEquipo.seleccionarEquipo(plan);
             var eq = Equipos.Buscar(plan.Beams.First().TreatmentUnit.Id);
-            if (legacy == null || eq == null || !eq.GuardaImagenes) { MessageBox.Show(owner, "Este equipo no guarda imágenes.", "Posicionamiento"); return false; }
+            if (legacy == null || eq == null || !eq.GuardaImagenes) { Avisos.Mostrar(owner, "Este equipo no guarda imágenes.", "Posicionamiento"); return false; }
             try
             {
                 string carpeta = CalcIndep_Carpeta.IO.crearCarpetaPacienteImagenes(paciente.LastName, paciente.FirstName, paciente.Id, plan.Course.Id, plan.Id, legacy.DicomID);
@@ -63,7 +63,7 @@ namespace CalcIndep.Plugin
                 Extras(paciente, carpeta, owner);
                 return true;
             }
-            catch (Exception ex) { Mouse(false); MessageBox.Show(owner, "No se pudo completar el posicionamiento:\n" + ex, "Posicionamiento"); return false; }
+            catch (Exception ex) { Mouse(false); Avisos.Mostrar(owner, "No se pudo completar el posicionamiento:\n" + ex, "Posicionamiento"); return false; }
         }
 
         // orden natural por ID (Campo 2 < Campo 10), solo para los campos de setup

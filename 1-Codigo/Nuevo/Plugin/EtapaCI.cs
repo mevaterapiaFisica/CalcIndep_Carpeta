@@ -62,7 +62,7 @@ namespace CalcIndep.Plugin
         public static bool Ejecutar(Patient paciente, PlanSetup clinico, Window owner)
         {
             var candidatos = clinico.Id.Contains("CI") ? new List<PlanSetup> { clinico } : LectorPlan.CandidatosCI(clinico);
-            if (candidatos.Count == 0) { MessageBox.Show(owner, "No hay un plan CI en el curso (ID con \"CI\" y los mismos campos).", "Cálculo independiente"); return false; }
+            if (candidatos.Count == 0) { Avisos.Mostrar(owner, "No hay un plan CI en el curso (ID con \"CI\" y los mismos campos).", "Cálculo independiente"); return false; }
             PlanSetup ci = candidatos[0];
             if (candidatos.Count > 1)
             {

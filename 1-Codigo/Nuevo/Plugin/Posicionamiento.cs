@@ -276,7 +276,7 @@ namespace CalcIndep.Plugin
         public static int Ejecutar(PlanSetup plan, string carpeta, bool preseleccionar, Window owner)
         {
             var body = plan.StructureSet.Structures.FirstOrDefault(s => s.DicomType == "EXTERNAL" && !s.IsEmpty);
-            if (body == null) { MessageBox.Show(owner, "El plan no tiene estructura BODY.", "Posicionamiento 3D"); return 0; }
+            if (body == null) { Avisos.Mostrar(owner, "El plan no tiene estructura BODY.", "Posicionamiento 3D"); return 0; }
             Malla malla; List<Campo> campos;
             try
             {
@@ -284,7 +284,7 @@ namespace CalcIndep.Plugin
                 malla = LeerMalla(body);
                 campos = plan.Beams.Where(b => !b.IsSetupField).Select(b => Preparar(b, plan)).ToList();
             }
-            catch (Exception ex) { MessageBox.Show(owner, "No se pudo leer la geometría:\n" + ex, "Posicionamiento 3D"); return 0; }
+            catch (Exception ex) { Avisos.Mostrar(owner, "No se pudo leer la geometría:\n" + ex, "Posicionamiento 3D"); return 0; }
             finally { System.Windows.Input.Mouse.OverrideCursor = null; }
             if (campos.Count == 0) return 0;
 

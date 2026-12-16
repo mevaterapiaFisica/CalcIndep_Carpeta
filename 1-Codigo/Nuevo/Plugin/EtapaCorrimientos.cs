@@ -17,7 +17,7 @@ namespace CalcIndep.Plugin
         {
             string unidad = plan.Beams.First().TreatmentUnit.Id;
             var eq = Equipos.Buscar(unidad);
-            if (eq == null || !eq.Corrimientos) { MessageBox.Show(owner, "Este equipo no lleva corrimientos.", "Corrimientos"); return false; }
+            if (eq == null || !eq.Corrimientos) { Avisos.Mostrar(owner, "Este equipo no lleva corrimientos.", "Corrimientos"); return false; }
 
             var isos = CalcIndep_Carpeta.crearPPF.listaIsos(plan).Select(v => new Vec3(v.x, v.y, v.z)).ToList();
             var cs = Corrimientos.Calcular(isos, plan.TreatmentOrientation.ToString());
@@ -42,7 +42,7 @@ namespace CalcIndep.Plugin
                 }
                 return true;
             }
-            catch (Exception ex) { MessageBox.Show(owner, "No se pudieron cargar los corrimientos:\n" + ex, "Corrimientos"); return false; }
+            catch (Exception ex) { Avisos.Mostrar(owner, "No se pudieron cargar los corrimientos:\n" + ex, "Corrimientos"); return false; }
         }
     }
 }

@@ -266,6 +266,8 @@ namespace CalcIndep.Plugin
             }
             detalle.Children.Add(new TextBlock { Text = f.Nombre, FontSize = 16, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 4, 0, 6) });
             detalle.Children.Add(Texto(f.Desc));
+            List<string> av;
+            if (avisos.TryGetValue(f.Clave, out av)) detalle.Children.Add(CajaAvisos(av));
             if (f.Clave == Orden_)
             {
                 if (!confirmado) return;
@@ -293,6 +295,29 @@ namespace CalcIndep.Plugin
             var run = new Button { Content = e2 == Est.Hecha ? "Repetir" : "Ejecutar", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 10, 0, 0), FontWeight = FontWeights.Bold, IsEnabled = !ocupado };
             run.Click += (s, e) => Correr(f);
             detalle.Children.Add(run);
+        }
+
+        // avisos de las etapas: se muestran en el detalle de la tarea en curso en vez de una ventana emergente
+        readonly Dictionary<string, List<string>> avisos = new Dictionary<string, List<string>>();
+        string claveActual;
+
+        internal bool Avisar(string msg)
+        {
+            if (claveActual == null) return false;
+            List<string> l;
+            if (!avisos.TryGetValue(claveActual, out l)) avisos[claveActual] = l = new List<string>();
+            l.Add(msg);
+            return true;
+        }
+
+        UIElement CajaAvisos(List<string> l)
+        {
+            return new Border
+            {
+                Background = Rgb(0xFF, 0xF4, 0xD6), BorderBrush = Rgb(0xD9, 0x9A, 0x00), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(8), Margin = new Thickness(0, 0, 0, 8),
+                Child = new TextBox { Text = string.Join("\n\n", l), IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new Thickness(0), Background = Brushes.Transparent, FontWeight = FontWeights.SemiBold, MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
+            };
         }
 
         static TextBlock Texto(string t) { return new TextBlock { Text = t, TextWrapping = TextWrapping.Wrap, Foreground = Rgb(0x4B, 0x5F, 0x62), Margin = new Thickness(0, 0, 0, 6) }; }
@@ -336,9 +361,12 @@ namespace CalcIndep.Plugin
             if (ocupado) return false;
             ocupado = true;
             bool ok = false;
+            avisos.Remove(f.Clave); claveActual = f.Clave;
             try { ok = f.Correr(); }
-            catch (Exception ex) { MessageBox.Show(this, f.Nombre + ":\n" + ex, Title); }
+            catch (Exception ex) { Avisar(f.Nombre + ":\n" + ex); }
             finally { ocupado = false; }
+            claveActual = null;
+            if (avisos.ContainsKey(f.Clave)) seleccion = f.Clave;   // que el aviso se vea en el detalle
             estado[f.Clave] = ok ? Est.Hecha : Est.Falla;
             Refrescar();
             return ok;
@@ -380,7 +408,18 @@ namespace CalcIndep.Plugin
                 }
                 return true;
             }
-            catch (Exception ex) { MessageBox.Show(this, "No se pudo crear el PPF:\n" + ex, Title); return false; }
+            catch (Exception ex) { Avisar("No se pudo crear el PPF:\n" + ex); return false; }
+        }
+    }
+
+    // Etapas: aviso en el detalle de la tarea si el dueño es la ventana principal; si no, ventana emergente
+    internal static class Avisos
+    {
+        public static void Mostrar(Window owner, string msg, string titulo)
+        {
+            var vp = owner as VentanaPrincipal;
+            if (vp != null && vp.Avisar(msg)) return;
+            MessageBox.Show(owner, msg, titulo);
         }
     }
 }

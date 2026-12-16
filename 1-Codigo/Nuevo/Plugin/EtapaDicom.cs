@@ -23,12 +23,12 @@ namespace CalcIndep.Plugin
         {
             var eq = Equipos.Buscar(plan.Beams.First().TreatmentUnit.Id);
             var legacy = LegacyEquipo.seleccionarEquipo(plan);
-            if (eq == null || !eq.DicomRT || legacy == null || !legacy.EsDicomRT) { MessageBox.Show(owner, "Este equipo no opera por DICOM RT.", "DICOM"); return false; }
+            if (eq == null || !eq.DicomRT || legacy == null || !legacy.EsDicomRT) { Avisos.Mostrar(owner, "Este equipo no opera por DICOM RT.", "DICOM"); return false; }
             // con DicomExport_config.ini se exporta desde ARIA a una carpeta temporal (una subcarpeta por tipo); si no, se usa "5 - Para Asignar"
             bool exportado = ExportarAria.Disponible;
             string origen = exportado ? ExportarAria.Exportar(paciente, plan, owner) : legacy.PathDICOMParaAsignar();
             if (origen == null) return false;
-            if (!Directory.Exists(origen)) { MessageBox.Show(owner, "No se accede a la carpeta de origen:\n" + origen, "DICOM"); return false; }
+            if (!Directory.Exists(origen)) { Avisos.Mostrar(owner, "No se accede a la carpeta de origen:\n" + origen, "DICOM"); return false; }
             Func<string, string> tipo = a => exportado ? Path.GetFileName(Path.GetDirectoryName(a)) : Path.GetFileName(a).Substring(0, Math.Min(2, Path.GetFileName(a).Length));
 
             try
@@ -36,7 +36,7 @@ namespace CalcIndep.Plugin
                 Func<string, bool> es = f => CalcIndep_Carpeta.IO.ArchivoEsDePaciente(f, paciente.Id);
                 var archivos = exportado ? Directory.GetFiles(origen, "*.dcm", SearchOption.AllDirectories).ToList() : Directory.GetFiles(origen, "*.dcm").Where(es).ToList();
                 var rp = archivos.Where(f => tipo(f) == "RP").Select(LeerRp).FirstOrDefault(r => r != null && Coincide(r, paciente, plan));
-                if (rp == null) { MessageBox.Show(owner, "No se encontró en\n" + origen + "\nun RP que coincida con el plan " + plan.Id + " (ID, campos y UM).", "DICOM"); return false; }
+                if (rp == null) { Avisos.Mostrar(owner, "No se encontró en\n" + origen + "\nun RP que coincida con el plan " + plan.Id + " (ID, campos y UM).", "DICOM"); return false; }
 
                 var mover = new List<Tuple<string, string>>(); // origen, nombre en DRRs
                 var ri = archivos.Where(f => tipo(f) == "RI").Select(f => new { f, o = DICOMObject.Read(f) }).Where(x => Texto(x.o, "00081155") == rp.Uid).ToList();
@@ -53,7 +53,7 @@ namespace CalcIndep.Plugin
                 string idCorr = paciente.Id;
                 if (reingreso != paciente.Id.Last().ToString())
                 {
-                    MessageBox.Show(owner, "El dígito de reingreso del curso (" + reingreso + ") difiere del de la HC en Eclipse. Se usa el del curso para la carpeta.", "DICOM");
+                    Avisos.Mostrar(owner, "El dígito de reingreso del curso (" + reingreso + ") difiere del de la HC en Eclipse. Se usa el del curso para la carpeta.", "DICOM");
                     idCorr = paciente.Id.Substring(0, paciente.Id.Length - 1) + reingreso;
                 }
                 string destino = Path.Combine(legacy.PathDICOMInicios(), paciente.LastName.ToUpper() + ", " + paciente.FirstName + " " + idCorr);
@@ -73,9 +73,9 @@ namespace CalcIndep.Plugin
                 mueve(rp.Path, Path.Combine(destino, plan.Id + ".dcm"));
                 foreach (var m in mover) mueve(m.Item1, Path.Combine(dDrr, m.Item2 + ".dcm"));
                 if (fallos.Length == 0) foreach (var x in sobrantes) File.Delete(x);
-                if (fallos.Length > 0) MessageBox.Show(owner, "Se movieron " + ok + " archivos. No se movieron:\n" + fallos, "DICOM"); return fallos.Length == 0;
+                if (fallos.Length > 0) Avisos.Mostrar(owner, "Se movieron " + ok + " archivos. No se movieron:\n" + fallos, "DICOM"); return fallos.Length == 0;
             }
-            catch (Exception ex) { MessageBox.Show(owner, "Error al mover DICOM:\n" + ex, "DICOM"); return false; }
+            catch (Exception ex) { Avisos.Mostrar(owner, "Error al mover DICOM:\n" + ex, "DICOM"); return false; }
             finally { if (exportado) try { Directory.Delete(origen, true); } catch { } }
         }
 
