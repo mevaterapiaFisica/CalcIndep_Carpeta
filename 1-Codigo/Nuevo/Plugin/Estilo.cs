@@ -31,6 +31,7 @@ namespace CalcIndep.Plugin
             if (normal == null) Crear();
             w.Resources[typeof(Button)] = normal;
             w.Resources[typeof(TextBox)] = campo;
+            w.Resources.MergedDictionaries.Add(Plantillas.Diccionario);
         }
 
         // ventana secundaria: aspecto común + franja del flujo arriba y posición a la derecha de la principal

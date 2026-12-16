@@ -66,17 +66,9 @@ namespace CalcIndep.Plugin
             PlanSetup ci = candidatos[0];
             if (candidatos.Count > 1)
             {
-                var elegido = new Window { Title = "Plan CI", Width = 300, SizeToContent = SizeToContent.Height, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-                var lista = new ListBox { ItemsSource = candidatos.Select(p => p.Id).ToList(), SelectedIndex = 0, Margin = new Thickness(8) };
-                var ok = new Button { Content = "Aceptar", Margin = new Thickness(8) };
-                Estilo.Primario(ok); Estilo.Preparar(elegido);
-                ok.Click += (s, e) => elegido.DialogResult = true;
-                var sp = new StackPanel();
-                sp.Children.Add(new TextBlock { Text = "Hay más de un plan CI. Elegir:", Margin = new Thickness(8, 8, 8, 0) });
-                sp.Children.Add(lista); sp.Children.Add(ok);
-                elegido.Content = sp;
-                if (elegido.ShowDialog() != true) return false;
-                ci = candidatos[lista.SelectedIndex];
+                int k = Dialogos.Elegir(owner, "Plan CI", "Hay más de un plan CI. Elegí cuál usar.", candidatos.Select(p => p.Id).ToList(), null, "Aceptar");
+                if (k < 0) return false;
+                ci = candidatos[k];
             }
             var w = new EtapaCI(paciente, ci) { Owner = owner }; w.ShowDialog(); return w.hecho;
         }
@@ -288,7 +280,7 @@ namespace CalcIndep.Plugin
                 hecho = true;
                 Close();
             }
-            catch (Exception ex) { MessageBox.Show(this, "No se pudo generar el informe:\n" + ex, Title); }
+            catch (Exception ex) { Dialogos.Informar(this, "No se pudo generar el informe:\n" + ex, Title); }
             finally { Mouse.OverrideCursor = null; foreach (var t in temporales) try { File.Delete(t); } catch { } temporales.Clear(); }
         }
 

@@ -130,12 +130,12 @@ namespace CalcIndep.Plugin
             {
                 System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
                 var elegidas = lstEstructuras.SelectedItems.Cast<string>().Select(id => estructuras.First(s => s.Id == id)).ToList();
-                if (elegidas.Count == 0) { MessageBox.Show(this, "Elegir al menos una estructura.", Title); return; }
+                if (elegidas.Count == 0) { Dialogos.Informar(this, "Elegir al menos una estructura.", Title); return; }
                 var niveles = txtNiveles.Text.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
                     .Select(t => double.Parse(t.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-                if (niveles.Length == 0 || niveles.Length > 12) { MessageBox.Show(this, "Definir entre 1 y 12 niveles de isodosis.", Title); return; }
+                if (niveles.Length == 0 || niveles.Length > 12) { Dialogos.Informar(this, "Definir entre 1 y 12 niveles de isodosis.", Title); return; }
                 double d;
-                if (!double.TryParse(txtDosis.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) || d <= 0) { MessageBox.Show(this, "Dosis total inválida.", Title); return; }
+                if (!double.TryParse(txtDosis.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) || d <= 0) { Dialogos.Informar(this, "Dosis total inválida.", Title); return; }
                 prescripta = d;
                 centrarEn = cbCentro.SelectedIndex > 0 ? estructuras[cbCentro.SelectedIndex - 1] : null;
                 nivelesCGy = niveles;
@@ -148,7 +148,7 @@ namespace CalcIndep.Plugin
                 r.PdfDocument.Save(pdf);
                 hecho = true; Close();
             }
-            catch (Exception ex) { MessageBox.Show(this, "No se pudo generar el informe:\n" + ex, Title); }
+            catch (Exception ex) { Dialogos.Informar(this, "No se pudo generar el informe:\n" + ex, Title); }
             finally { System.Windows.Input.Mouse.OverrideCursor = null; foreach (var t in temporales) try { File.Delete(t); } catch { } temporales.Clear(); }
         }
 

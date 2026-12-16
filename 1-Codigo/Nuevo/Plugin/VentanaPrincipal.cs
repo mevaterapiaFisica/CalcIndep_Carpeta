@@ -63,7 +63,7 @@ namespace CalcIndep.Plugin
             var malos = planes.Where(p => { string s = p.ApprovalStatus.ToString(); return s != "PlanningApproved" && s != "TreatmentApproved"; }).ToList();
             if (malos.Count > 0)
             {
-                MessageBox.Show("El programa solo corre con planes en estado PlanningApproved o TreatmentApproved.\n\nNo cumplen:\n" +
+                Dialogos.Informar(null, "El programa solo corre con planes en estado PlanningApproved o TreatmentApproved.\n\nNo cumplen:\n" +
                     string.Join("\n", malos.Select(p => p.Id + ": " + p.ApprovalStatus)), "Armado de carpeta");
                 return;
             }
@@ -354,7 +354,7 @@ namespace CalcIndep.Plugin
 
         void CambiarTecnica()
         {
-            if (estado.Count > 0 && MessageBox.Show(this, "Se pierde el estado de las tareas hechas. ¿Cambiar la técnica?", Title, MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (estado.Count > 0 && !Dialogos.Preguntar(this, "Armado de carpeta", "¿Cambiar la técnica?\nSe pierde el estado de las tareas hechas.", "Cambiar técnica", "Seguir con esta")) return;
             confirmado = false; estado.Clear(); agregadas.Clear(); seleccion = null; Refrescar();
         }
 
@@ -404,9 +404,9 @@ namespace CalcIndep.Plugin
         bool Informe()
         {
             if (!esSuma) return EtapaInforme.Ejecutar(paciente, planes[0], Tec, this);
-            var r = MessageBox.Show(this, "¿Informe de la suma?\n\nSí: un informe de la suma.\nNo: un informe por plan.", Title, MessageBoxButton.YesNoCancel);
-            if (r == MessageBoxResult.Cancel) return false;
-            if (r == MessageBoxResult.Yes) return EtapaInforme.Ejecutar(paciente, suma, Tec, this);
+            int r = Dialogos.Elegir(this, "Informe", "La suma tiene " + planes.Count + " planes. ¿Qué informe querés?", new[] { "Uno de la suma", "Uno por plan" }, new[] { "Dosis total y un solo DVH.", planes.Count + " informes, uno tras otro." }, "Continuar");
+            if (r < 0) return false;
+            if (r == 0) return EtapaInforme.Ejecutar(paciente, suma, Tec, this);
             return PorPlan(p => EtapaInforme.Ejecutar(paciente, p, Tec, this));
         }
 
@@ -440,7 +440,7 @@ namespace CalcIndep.Plugin
         {
             var vp = owner as VentanaPrincipal;
             if (vp != null && vp.Avisar(msg)) return;
-            MessageBox.Show(owner, msg, titulo);
+            Dialogos.Informar(owner, msg, titulo);
         }
     }
 }

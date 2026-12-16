@@ -29,21 +29,13 @@ namespace VMS.TPS
             {
                 // plan abierto como suma: ventana con los planes (cada uno con la ventana normal) e informe de la suma
                 var sumas = context.PlanSumsInScope.ToList();
-                if (sumas.Count == 0) { MessageBox.Show("Abrir un plan o una suma de planes antes de lanzar el script.", "Armado de carpeta"); return; }
+                if (sumas.Count == 0) { CalcIndep.Plugin.Dialogos.Informar(null, "Abrir un plan o una suma de planes antes de lanzar el script.", "Armado de carpeta"); return; }
                 var suma = sumas[0];
                 if (sumas.Count > 1)
                 {
-                    var w = new Window { Title = "Suma de planes", Width = 320, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterScreen };
-                    CalcIndep.Plugin.Estilo.Aplicar(w);
-                    var lista = new System.Windows.Controls.ListBox { ItemsSource = sumas.Select(x => x.Id).ToList(), SelectedIndex = 0, Margin = new Thickness(8) };
-                    var ok = new System.Windows.Controls.Button { Content = "Aceptar", Margin = new Thickness(8) };
-                    ok.Click += (s, e) => w.DialogResult = true;
-                    var sp = new System.Windows.Controls.StackPanel();
-                    sp.Children.Add(new System.Windows.Controls.TextBlock { Text = "Elegir la suma:", Margin = new Thickness(8, 8, 8, 0) });
-                    sp.Children.Add(lista); sp.Children.Add(ok);
-                    w.Content = sp;
-                    if (w.ShowDialog() != true) return;
-                    suma = sumas[lista.SelectedIndex];
+                    int k = CalcIndep.Plugin.Dialogos.Elegir(null, "Suma de planes", "Elegí la suma.", sumas.Select(x => x.Id).ToList(), null, "Aceptar");
+                    if (k < 0) return;
+                    suma = sumas[k];
                 }
                 CalcIndep.Plugin.VentanaPrincipal.Abrir(context.Patient, suma.PlanSetups.ToList(), suma);
                 return;
