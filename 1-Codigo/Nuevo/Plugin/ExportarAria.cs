@@ -14,7 +14,15 @@ namespace CalcIndep.Plugin
     // Se activa si existe DicomExport_config.ini en la carpeta del programa (plantilla: Insumos\DicomExport_config.ini).
     public static class ExportarAria
     {
-        public static string IniPath { get { return Path.Combine(EtapaInforme.RutaPrograma, "DicomExport_config.ini"); } }
+        // Se busca junto a la DLL del plugin y, si no, en la carpeta de datos (RutaPrograma, la del Haces.csv)
+        public static string IniPath
+        {
+            get
+            {
+                string aqui = Path.Combine(Path.GetDirectoryName(typeof(ExportarAria).Assembly.Location), "DicomExport_config.ini");
+                return File.Exists(aqui) ? aqui : Path.Combine(EtapaInforme.RutaPrograma, "DicomExport_config.ini");
+            }
+        }
         public static bool Disponible { get { return File.Exists(IniPath); } }
 
         // Devuelve la carpeta temporal (el llamador la borra) o null si falló o se canceló.
@@ -43,6 +51,7 @@ namespace CalcIndep.Plugin
             {
                 tarea = Task.Run(() =>
                 {
+                    escribir("Config: " + IniPath);
                     escribir("Equipo local: " + cfg.AeLocal + " (" + cfg.IpLocal + ")" + (cfg.LocalFound ? " · config.local.ini" : " · sin config.local.ini, valores del ini compartido"));
                     escribir("Buscando las imágenes de referencia del plan...");
                     var series = new DicomBuscador(cfg).BuscarSeriesRI(pid, study);
