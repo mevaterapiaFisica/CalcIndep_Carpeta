@@ -12,7 +12,7 @@ using LegacyEquipo = CalcIndep_Carpeta.Equipo;
 namespace CalcIndep.Plugin
 {
     // DICOM de equipos DicomRT: busca en "5 - Para Asignar" el RP que coincide con el plan (ID, campos y UM) y mueve
-    // RP + DRR de setup + RS + CT a "1 - Inicios\<APELLIDO, Nombre ID>\" (RP como <plan>.dcm; el resto en DRRs\<UID>.dcm; carpeta BACKUP).
+    // RP + DRR de setup (RI) a "1 - Inicios\<APELLIDO, Nombre ID>\" (RP como <plan>.dcm; los RI en DRRs\<UID>.dcm; carpeta BACKUP). No lleva CT, RD ni RS.
     // Reemplaza las 3 variantes de dcm.cs (equipo / Eq3 / Quilmes; Quilmes queda fuera del alcance).
     // Borra los RI sobrantes del plan tras mover sin fallos (como el programa viejo). Plan de una suma: subcarpeta por plan (enSuma).
     public static class EtapaDicom
@@ -43,12 +43,7 @@ namespace CalcIndep.Plugin
                 var ri = archivos.Where(f => tipo(f) == "RI").Select(f => new { f, o = DICOMObject.Read(f) }).Where(x => Texto(x.o, "00081155") == rp.Uid).ToList();
                 var drr = ri.Where(x => rp.Setup.Contains(Texto(x.o, "30020002").Replace("-DRR", "")) && Texto(x.o, "30020002").EndsWith("-DRR")).ToList();
                 foreach (var x in drr) mover.Add(Tuple.Create(x.f, "RI." + Texto(x.o, "00080018")));
-                foreach (var pref in new[] { "RS", "CT" })
-                    foreach (var f in archivos.Where(a => tipo(a) == pref))
-                    {
-                        var o = DICOMObject.Read(f);
-                        if (Texto(o, "00200052") == rp.For) mover.Add(Tuple.Create(f, pref + "." + Texto(o, "00080018")));
-                    }
+                // DicomRT: solo RP + RI (DRR); no se mueven CT, RD ni RS
 
                 string reingreso = plan.Course.Id.Length > 1 ? plan.Course.Id[1].ToString() : paciente.Id.Last().ToString();
                 string idCorr = paciente.Id;
@@ -59,7 +54,6 @@ namespace CalcIndep.Plugin
                 }
                 string destino = Path.Combine(legacy.PathDICOMInicios(), paciente.LastName.ToUpper() + ", " + paciente.FirstName + " " + idCorr);
                 if (enSuma) destino = Path.Combine(destino, plan.Id); // suma de planes: una subcarpeta por plan
-                int nCt = mover.Count(m => tipo(m.Item1) == "CT"), nRs = mover.Count(m => tipo(m.Item1) == "RS");
                 var sobrantes = exportado ? new List<string>() : ri.Except(drr).Select(x => x.f).ToList(); // RI del plan que no son DRR de setup: se borran (como el programa anterior); en modo exportación el temporal se descarta entero
 
                 Directory.CreateDirectory(Path.Combine(destino, "BACKUP"));

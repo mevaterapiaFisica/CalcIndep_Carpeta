@@ -20,7 +20,7 @@ namespace CalcIndep.Plugin
 
         class Fila
         {
-            public string Clave, Nombre, Nota, Desc; public Modo Modo; public Func<bool> Correr;
+            public string Clave, Nombre, Nota, Desc; public Modo Modo; public Func<bool> Correr; public bool Opc;   // Opc: opcional, no cuenta en el progreso
         }
 
         const string Orden_ = "Orden";
@@ -114,6 +114,7 @@ namespace CalcIndep.Plugin
             DockPanel.SetDock(progreso, Dock.Top); izq.Children.Add(progreso);
             var cerrar = new Button { Content = "Cerrar", Width = 90, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
             cerrar.Click += (s, e) => Close();
+            Closing += (s, e) => { if (ocupado) e.Cancel = true; };   // no se corta una tarea a medias (C-MOVE)
             DockPanel.SetDock(cerrar, Dock.Bottom); izq.Children.Add(cerrar);
             izq.Children.Add(new ScrollViewer { Content = lista, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
 
@@ -133,6 +134,8 @@ namespace CalcIndep.Plugin
 
         // ---- chequeos: se corren al abrir y quedan siempre a la vista; con observaciones, banner ámbar grande ----
         Border BannerChequeos_;
+        bool hayObs;
+        readonly CheckBox chkRevisados = new CheckBox { Content = "Evalué las observaciones de los chequeos (obligatorio para avanzar)", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 8, 0, 0) };
         Border BannerChequeos()
         {
             var sb = new System.Text.StringBuilder();
@@ -152,6 +155,12 @@ namespace CalcIndep.Plugin
             if (hay)
                 cuerpo.Children.Add(new TextBox { Text = sb.ToString().Trim(), IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 170, Margin = new Thickness(0, 6, 0, 0),
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = Brushes.White, BorderThickness = new Thickness(0) });
+            hayObs = hay;
+            if (hay)
+            {
+                chkRevisados.Click += (s, e) => Refrescar();
+                cuerpo.Children.Add(chkRevisados);
+            }
             BannerChequeos_ = new Border { Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(10, 8, 10, 8), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(hay ? 2 : 1),
                 BorderBrush = hay ? Ambar : Verde, Background = hay ? AmbarClaro : VerdeClaro, Child = cuerpo };
             return BannerChequeos_;
@@ -176,13 +185,22 @@ namespace CalcIndep.Plugin
             add("Corrimientos", "Corrimientos", "Calcula el corrimiento de cada isocentro respecto de la referencia y lo carga en la planilla RefToIso (o en un txt si el equipo no la tiene).", F(Etapa.Corrimientos).Modo, F(Etapa.Corrimientos).Nota, () => PorPlan(p => EtapaCorrimientos.Ejecutar(paciente, p, this)));
             add("Ppf", "PPF", "Genera el archivo PPF del plan con el orden de campos confirmado.", F(Etapa.Ppf).Modo, F(Etapa.Ppf).Nota, GenerarPpf);
             add("Imagenes", "DRR de los campos", "Guarda el DRR de cada campo con láminas y reglilla en la carpeta de imágenes del equipo.", F(Etapa.Imagenes).Modo == Modo.NoAplica ? Modo.NoAplica : Modo.Auto, F(Etapa.Imagenes).Nota, () => PorPlan(p => EtapaImagenes.Ejecutar(paciente, p, this, () => Orden(p))));
+            // mandatorio solo en electrones o Static3D de mama (estructura PTV_WB_Eval / PTV_CW_Eval); en el resto es opcional
+            bool posicObl = Tec == Tecnica.Electrones || (Tec == Tecnica.Static3DC && DetectorTecnica.EsMama(infos[0]));
             add("Posic", "Posicionamiento 3D", "Abre el posicionamiento 3D (contorno de los campos sobre la piel).", F(Etapa.Imagenes).Modo == Modo.NoAplica ? Modo.NoAplica : Modo.Guiado,
                 DetectorTecnica.EsMama(infos[0]) ? "mama: campos tildados" : "", () => PorPlan(p => EtapaImagenes.Posicionar(paciente, p, this)));
-            add("Capturas", "Capturas extra", "Suma a las imágenes del plan capturas sueltas del paciente (carpeta Imagenes del programa), con nombre a elección.", F(Etapa.Imagenes).Modo == Modo.NoAplica ? Modo.NoAplica : Modo.Guiado, "", () => EtapaImagenes.Capturas(paciente, planes[0], this));
+            r.Last().Opc = !posicObl;
+            // siempre opcional: arranca deshabilitada y se suma con "Agregar"
+            add("Capturas", "Capturas extra", "Suma a las imágenes del plan capturas sueltas del paciente (carpeta Imagenes del programa), con nombre a elección.", Modo.NoAplica, "", () => EtapaImagenes.Capturas(paciente, planes[0], this));
+            r.Last().Opc = true;
             add("CI", "Cálculo independiente", "Calcula el CI contra el plan CI del curso y genera el PDF y el _CI.txt.", F(Etapa.CalculoIndep).Modo, F(Etapa.CalculoIndep).Nota, () => PorPlan(p => EtapaCI.Ejecutar(paciente, p, this)));
             add("Informe", "Informe", esSuma ? "Informe con dosis, isodosis e imágenes. En una suma se elige entre el informe de la suma o uno por plan." : "Informe con dosis, isodosis e imágenes.", F(Etapa.Informe).Modo, F(Etapa.Informe).Nota, Informe);
-            add("Dicom", "Mover DICOM", "Mueve RP, DRR, RS y CT desde 5 - Para Asignar a 1 - Inicios" + (esSuma ? " (una subcarpeta por plan)." : "."), F(Etapa.Dicom).Modo, F(Etapa.Dicom).Nota, () => PorPlan(p => EtapaDicom.Ejecutar(paciente, p, this, esSuma)));
-            return r;
+            add("Dicom", "Mover DICOM", "Mueve RP y los DRR (RI) a 1 - Inicios (sin CT, RD ni RS)" + (esSuma ? " (una subcarpeta por plan)." : "."), F(Etapa.Dicom).Modo, F(Etapa.Dicom).Nota, () => PorPlan(p => EtapaDicom.Ejecutar(paciente, p, this, esSuma)));
+            // orden = secuencia del flujo: automáticas libres, orden de campos (intervención), automáticas que dependen de él,
+            // otras obligatorias a mano, opcionales, y al final las que no aplican (OrderBy es estable)
+            Func<Fila, int> grupo = f => f.Modo == Modo.NoAplica ? 5 : f.Opc ? 4 : f.Clave == Orden_ ? 1
+                : f.Modo == Modo.Auto ? (NecesitaOrden(f.Clave) ? 2 : 0) : 3;
+            return r.OrderBy(grupo).ToList();
         }
 
         // ---- UI ----
@@ -193,12 +211,14 @@ namespace CalcIndep.Plugin
             int hechas = 0, total = 0;
             foreach (var f in filas)
             {
-                if (f.Modo != Modo.NoAplica && f.Modo != Modo.Manual) { total++; if (Hecha(f.Clave)) hechas++; }
+                if (f.Modo != Modo.NoAplica && f.Modo != Modo.Manual && !f.Opc) { total++; if (Hecha(f.Clave)) hechas++; }
                 lista.Children.Add(CrearFila(f));
             }
             progreso.Text = "Tareas: " + hechas + " de " + total + (confirmado ? "" : " (sin arrancar)");
             cbTecnica.IsEnabled = !confirmado;
             chkLuna.IsEnabled = chkIgrt.IsEnabled = !confirmado;
+            btnAceptar.IsEnabled = !hayObs || chkRevisados.IsChecked == true;
+            chkRevisados.IsEnabled = !confirmado;
             btnAceptar.Visibility = confirmado ? Visibility.Collapsed : Visibility.Visible;
             btnCambiar.Visibility = confirmado ? Visibility.Visible : Visibility.Collapsed;
             ArmarDetalle(filas);
@@ -226,7 +246,7 @@ namespace CalcIndep.Plugin
 
             var nombre = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             nombre.Children.Add(new TextBlock { Text = f.Nombre, FontWeight = FontWeights.SemiBold });
-            string sub = f.Modo == Modo.NoAplica ? "" : (f.Modo == Modo.Auto ? "automática" : f.Modo == Modo.Guiado ? "la pedís vos" : "manual") + (string.IsNullOrEmpty(f.Nota) ? "" : " · " + f.Nota);
+            string sub = f.Modo == Modo.NoAplica ? "" : (f.Modo == Modo.Auto ? "automática" : f.Opc ? "opcional" : f.Modo == Modo.Guiado ? "la pedís vos" : "manual") + (string.IsNullOrEmpty(f.Nota) ? "" : " · " + f.Nota);
             if (sub.Length > 0) nombre.Children.Add(new TextBlock { Text = sub, FontSize = 11, Foreground = Gris });
             Grid.SetColumn(nombre, 1); g.Children.Add(nombre);
 
@@ -271,6 +291,16 @@ namespace CalcIndep.Plugin
             detalle.Children.Add(Texto(f.Desc));
             List<string> av;
             if (avisos.TryGetValue(f.Clave, out av)) detalle.Children.Add(CajaAvisos(av));
+            System.Text.StringBuilder lg;
+            if (logs.TryGetValue(f.Clave, out lg))
+            {
+                if (ocupado && claveActual == f.Clave) detalle.Children.Add(new ProgressBar { IsIndeterminate = true, Height = 8, Margin = new Thickness(0, 0, 0, 6) });
+                var tb = new TextBox { Text = lg.ToString(), IsReadOnly = true, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("Consolas"), FontSize = 11, MaxHeight = 260,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, 0, 8) };
+                tb.ScrollToEnd();
+                if (ocupado && claveActual == f.Clave) logVivo = tb;
+                detalle.Children.Add(tb);
+            }
             if (f.Clave == Orden_)
             {
                 if (!confirmado) return;
@@ -292,7 +322,7 @@ namespace CalcIndep.Plugin
                 return;
             }
             if (!confirmado) return;
-            if (f.Modo == Modo.NoAplica) { detalle.Children.Add(Texto("No aplica a esta técnica y equipo. Se puede sumar con \"Agregar\" en la lista.")); return; }
+            if (f.Modo == Modo.NoAplica) { detalle.Children.Add(Texto(f.Opc ? "Tarea opcional, deshabilitada. Se suma con \"Agregar\" en la lista." : "No aplica a esta técnica y equipo. Se puede sumar con \"Agregar\" en la lista.")); return; }
             if (f.Modo == Modo.Manual) { detalle.Children.Add(Texto("Se hace a mano fuera de este programa.")); return; }
             if (Bloqueada(f)) { detalle.Children.Add(Texto("Primero confirmá el orden de campos.")); return; }
             Est e2; estado.TryGetValue(f.Clave, out e2);
@@ -346,6 +376,7 @@ namespace CalcIndep.Plugin
         // ---- acciones ----
         void Aceptar()
         {
+            if (hayObs && chkRevisados.IsChecked != true) return;
             if (equipo == null) { avisos["_"] = new List<string> { "El equipo '" + infos[0].EquipoId + "' no está en la tabla de equipos." }; seleccion = null; ArmarDetalle(Filas()); return; }
             confirmado = true; estado.Clear(); seleccion = Orden_;
             Refrescar();
@@ -382,15 +413,38 @@ namespace CalcIndep.Plugin
             if (ocupado) return false;
             ocupado = true;
             bool ok = false;
-            avisos.Remove(f.Clave); claveActual = f.Clave;
+            avisos.Remove(f.Clave); logs.Remove(f.Clave); claveActual = f.Clave;
             try { ok = f.Correr(); }
             catch (Exception ex) { Avisar(f.Nombre + ":\n" + ex); }
             finally { ocupado = false; }
-            claveActual = null;
+            claveActual = null; logVivo = null;
             if (avisos.ContainsKey(f.Clave)) seleccion = f.Clave;   // que el aviso se vea en el detalle
             estado[f.Clave] = ok ? Est.Hecha : Est.Falla;
             Refrescar();
+            if (ok && confirmado) CorrerAutos();   // el flujo sigue solo hasta la próxima intervención humana
             return ok;
+        }
+
+        // ---- log en vivo de una tarea larga (exportación DICOM): va al panel de detalle, sin ventana ----
+        readonly Dictionary<string, System.Text.StringBuilder> logs = new Dictionary<string, System.Text.StringBuilder>();
+        TextBox logVivo;
+
+        internal void LogInicio(string titulo)
+        {
+            if (claveActual == null) return;
+            System.Text.StringBuilder sb;
+            if (!logs.TryGetValue(claveActual, out sb)) logs[claveActual] = sb = new System.Text.StringBuilder();
+            if (titulo != null) sb.AppendLine(titulo);
+            seleccion = claveActual;
+            Refrescar();
+        }
+
+        internal void LogEscribir(string m)
+        {
+            System.Text.StringBuilder sb;
+            if (claveActual == null || !logs.TryGetValue(claveActual, out sb)) return;
+            sb.AppendLine(m);
+            if (logVivo != null) { logVivo.AppendText(m + "\n"); logVivo.ScrollToEnd(); }
         }
 
         // ---- etapas ----

@@ -9,8 +9,8 @@ using VMS.TPS.Common.Model.API;
 
 namespace CalcIndep.Plugin
 {
-    // Exporta RP, RS, CT y la serie de RT Images (DRR) del plan desde el daemon de ARIA (C-MOVE, DicomExport.Core) a una
-    // carpeta temporal, una subcarpeta por tipo (RP, RS, CT, RI). Reemplaza el export manual a "5 - Para Asignar".
+    // Exporta RP y la serie de RT Images (DRR) del plan desde el daemon de ARIA (C-MOVE, DicomExport.Core) a una
+    // carpeta temporal, una subcarpeta por tipo (RP, RI). Reemplaza el export manual a "5 - Para Asignar".
     // Se activa si existe DicomExport_config.ini en la carpeta del programa (plantilla: Insumos\DicomExport_config.ini).
     public static class ExportarAria
     {
@@ -37,38 +37,34 @@ namespace CalcIndep.Plugin
 
             var cfg = NetworkConfig.Load(IniPath);
             string temp = Path.Combine(Path.GetTempPath(), "CalcIndepDicom_" + Guid.NewGuid().ToString("N"));
-            var destinos = new ExportDestinos { RP = Path.Combine(temp, "RP"), RS = Path.Combine(temp, "RS"), CT = Path.Combine(temp, "CT"), RI = Path.Combine(temp, "RI") };
-            var opciones = new ExportOptions { RP = true, RS = true, CT = true, RI = true };
+            var destinos = new ExportDestinos { RP = Path.Combine(temp, "RP"), RI = Path.Combine(temp, "RI") };
+            var opciones = new ExportOptions { RP = true, RI = true };   // DicomRT: solo RP + DRR; sin CT, RD ni RS
 
-            var log = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(10), MinHeight = 120 };
-            var w = new Window { Title = "Exportando DICOM desde ARIA", Width = 520, Height = 260, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = log, WindowStyle = WindowStyle.ToolWindow };
-            Estilo.Preparar(w);
-            Action<string> escribir = m => w.Dispatcher.BeginInvoke(new Action(() => { log.AppendText(m + "\n"); log.ScrollToEnd(); }));
+            // sin ventana: el log y el progreso van al panel de detalle de la tarea; la UI sigue viva mientras corre el C-MOVE
+            var vp = owner as VentanaPrincipal;
+            var disp = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            Action<string> escribir = m => disp.BeginInvoke(new Action(() => { if (vp != null) vp.LogEscribir(m); }));
+            if (vp != null) vp.LogInicio(null);
             Exception error = null;
-            Task tarea = null;
-            bool cerrada = false;
-            w.Closing += (s, e) => { if (tarea != null && !tarea.IsCompleted) e.Cancel = true; };   // no se corta un C-MOVE a medias
-            w.Loaded += (s, e) =>
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            Task.Run(() =>
             {
-                tarea = Task.Run(() =>
-                {
-                    escribir("Config: " + IniPath);
-                    escribir("Equipo local: " + cfg.AeLocal + " (" + cfg.IpLocal + ")" + (cfg.LocalFound ? " · config.local.ini" : " · sin config.local.ini, valores del ini compartido"));
-                    escribir("Buscando las imágenes de referencia del plan...");
-                    var series = new DicomBuscador(cfg).BuscarSeriesRI(pid, study);
-                    var serie = SerieRI.Elegir(series, rp, 0, null, false);
-                    if (serie != null) uids.RiSeriesUids.Add(serie.SeriesUid); else escribir("[WARN] no se encontró serie de RT Images para este plan");
-                    new DicomExporter(cfg, escribir).Exportar(uids, opciones, destinos, null);
-                }).ContinueWith(t =>
-                {
-                    error = t.Exception == null ? null : t.Exception.GetBaseException();
-                    w.Dispatcher.BeginInvoke(new Action(() => { cerrada = true; w.Close(); }));
-                });
-            };
-            w.ShowDialog();
-            if (error != null || !cerrada)
+                escribir("Config: " + IniPath);
+                escribir("Equipo local: " + cfg.AeLocal + " (" + cfg.IpLocal + ")" + (cfg.LocalFound ? " · config.local.ini" : " · sin config.local.ini, valores del ini compartido"));
+                escribir("Buscando las imágenes de referencia del plan...");
+                var series = new DicomBuscador(cfg).BuscarSeriesRI(pid, study);
+                var serie = SerieRI.Elegir(series, rp, 0, null, false);
+                if (serie != null) uids.RiSeriesUids.Add(serie.SeriesUid); else escribir("[WARN] no se encontró serie de RT Images para este plan");
+                new DicomExporter(cfg, escribir).Exportar(uids, opciones, destinos, null);
+            }).ContinueWith(t =>
             {
-                Avisos.Mostrar(owner, "No se pudo exportar desde ARIA:\n" + (error == null ? "cancelado" : error.Message), "DICOM");
+                error = t.Exception == null ? null : t.Exception.GetBaseException();
+                disp.BeginInvoke(new Action(() => frame.Continue = false));
+            });
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+            if (error != null)
+            {
+                Avisos.Mostrar(owner, "No se pudo exportar desde ARIA:\n" + error.Message, "DICOM");
                 try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
                 return null;
             }
