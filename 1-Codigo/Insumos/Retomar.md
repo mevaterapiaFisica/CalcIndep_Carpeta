@@ -1,4 +1,6 @@
-# Retomar el trabajo (estado al 2026-12-10)
+# Retomar el trabajo (estado al 2026-12-17)
+
+**Tareas para arrancar en un chat nuevo: ver sección "TAREAS PARA EL PRÓXIMO CHAT" al final.** (Las secciones intermedias "Fase 5" y la tabla de módulos son históricas; lo vigente es prueba43 + esa lista. En la tabla, el CI ya NO imprime ni pregunta "¿Imprimir?"; Posicionamiento y Capturas extra son tareas separadas.)
 
 Leer primero esto, después `PlanActualizacion.md` (plan completo y decisiones) y `Fase2_Flujos.md` §7 (reglas de flujos).
 Objetivo: reescribir "Armado de Carpeta" (WinForms/ESAPI) como plugin WPF nuevo mientras el programa actual sigue en uso clínico (NO romperlo).
@@ -69,3 +71,41 @@ prueba40: DRR de los campos automática (Posic sigue guiada); DICOM avisa en el 
 prueba41: tarea nueva 'Capturas extra' separada de 'Posicionamiento 3D' (a pedido, falla con aviso si no hay capturas); aviso 'equipo no está en la tabla' en el detalle; tests de modos de Flujo en Core.Tests. El código viejo crearInforme/crearInformeSuma NO se tocó: lo usa el programa en uso clínico (crearInforme.Curso, EstructurasDVHInforme); el plugin nuevo no lo compila. Borrarlo recién cuando el programa viejo se retire.
 prueba42: Estilo.cs (aspecto común: botones/campos/colores en código) aplicado a todas las ventanas; franja del flujo (chips hechas/en curso/pendientes) y posición a la derecha de la principal en las ventanas secundarias (Estilo.Preparar). Probado solo con un arnés mínimo (plantillas y franja cargan); falta verlo en Eclipse. Propuesta visual: artefacto 'Armado de carpeta · Ventanas secundarias'. Falta: pasar a este formato los diálogos de pregunta (MessageBox) si el usuario lo decide, y ajustar tablas/combos (DataGrid de CI y ComboBox siguen con aspecto por defecto).
 prueba43: Dialogos.cs (Informar/Preguntar/Elegir con el aspecto común; ya no queda ningún MessageBox en el plugin) y Plantillas.cs (ComboBox, CheckBox, ListBox, DataGrid, TabControl con XamlReader.Parse en runtime, sin BAML). Probado solo con arnés mínimo fuera de Eclipse (carga y abre sin error); falta verlo en Eclipse. Sliders de Posicionamiento siguen con el aspecto por defecto.
+
+## TAREAS PARA EL PRÓXIMO CHAT (2026-12-17)
+Estado: HEAD b6411d2 en `master` (la rama local es `master`, NO `main`; push: `git push origin master`, solo si el usuario lo pide). Build vigente `Nuevo/Plugin/bin/prueba43` (solo 13_6; 15_6/18_2 sin recompilar desde prueba34). NADA de prueba36-43 se probó en Eclipse todavía.
+
+### A. Primero: pedir al usuario el resultado de probar prueba43 en Eclipse 13.6 (copiar carpeta COMPLETA)
+Checklist a pedirle (capturas/logs):
+1. Carga de DLLs: abre sin error (EvilDICOM 3 + Microsoft.Extensions 8 desde la carpeta del plugin; `Script.cs` AssemblyResolve). Es el mayor riesgo.
+2. DICOM: poner `DicomExport_config.ini` JUNTO a la DLL del plugin (plantilla `Insumos/DicomExport_config.ini`, `VMSFD_PATH` correcto). El log de exportación debe mostrar `Config: <ruta>` y `Equipo local: AE (IP)`. Si aún cae al modo viejo, ver el aviso del panel de detalle con la ruta buscada. AE/IP de la PC deben estar registrados en el daemon y DBDicom; `config.local.ini` en `%LOCALAPPDATA%\DicomExtract\`.
+3. Estilo: franja del flujo en ventanas secundarias, posición a la derecha de la principal, diálogos nuevos (`Dialogos`), plantillas (ComboBox, CheckBox, ListBox, DataGrid del CI con colores de sesgo, TabControl del editor de orden en suma).
+4. Flujo: DRR automática tras confirmar orden; Posicionamiento 3D y Capturas extra por separado; corrimientos directo a RefToIso; DICOM mueve sin preguntar; CI genera PDF + `_CI.txt` sin imprimir; avisos en panel de detalle (caja ámbar).
+5. Suma real (PlanSum): ventana, editor de orden por plan, DICOM por subcarpeta por plan.
+Arreglar lo que falle ANTES de agregar funciones.
+
+### B. Pendientes de formato (bajo riesgo)
+- Sliders de Posicionamiento 3D con el aspecto por defecto: plantilla propia en `Plantillas.cs`.
+- Opcional: atenuar la ventana principal detrás de las secundarias (decidir con el usuario).
+- Verificar visualmente en Eclipse todo lo de A.3 y ajustar.
+
+### C. Funciones pendientes (pedir datos al usuario)
+- Informe: estructuras por defecto según técnica (preguntar cuáles); presets de isodosis por etapas (ej. canal anal 3 etapas; formato a definir); reducir tiempo (`SUPER` 2→1) si hace falta.
+- DICOM: confirmar que exportación desde ARIA funciona contra el daemon; Quilmes fuera.
+- Sitramed helper (plugin deja pedido en carpeta cola; helper Meva.Rt lo sube; Playwright requiere .NET 6+).
+- Viamonte (DicomID/RefToIso); tabla OAR SRS desde Golden Data; TSET (flujo propio con MATLAB, etapa posterior); IGRT seleccionable a mano.
+- Chequeos: Proyecto Chequeos (posterior, más completo) se compara y migra algunos más adelante; hoy se reutiliza `Chequeos.cs`.
+
+### D. Después de que TODO funcione en 13.6
+- Recompilar y probar en 15_6 y 18_2 (`build.ps1`; SJ → 18.2, Viamonte 15.6).
+- Fase 6 (automatizaciones) y 7 (validación y puesta en marcha con set de referencia).
+- Borrar `crearInforme`/`crearInformeSuma` viejos SOLO cuando se retire el programa viejo (lo usa en clínica; el plugin nuevo no lo compila).
+
+### E. Seguridad
+- Rotar el client secret de Google OAuth; endurecer credenciales. No commitear datos de pacientes ni `mapping_ids.csv`; no pegar CSV con HC/apellidos en chats.
+
+### F. Notas de entorno
+- Build: desde `Nuevo/`: `dotnet build Plugin/Plugin.csproj -c Release -p:Platform=x64 -p:EclipseVersion=13_6 -o Plugin/bin/pruebaN` (siguiente: **prueba44**, carpeta nueva siempre). Tests: `dotnet run --project Core.Tests` (esperado: CI 601 campos, 0 distintos; "OK").
+- Arnés WPF fuera de Eclipse: compilar con Windows `powershell.exe -STA` y `Add-Type -ReferencedAssemblies PresentationFramework,PresentationCore,WindowsBase,System.Xaml,System.Core,System.Xml` (el scratchpad anterior ya no existe).
+- Artefacto de diseño: https://claude.ai/artifact/6nDtKD58HVctkDNKBAqtaB (privado).
+- Commits con `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
