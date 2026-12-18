@@ -187,7 +187,7 @@ namespace CalcIndep.Plugin
             add("Imagenes", "DRR de los campos", "Guarda el DRR de cada campo con láminas y reglilla en la carpeta de imágenes del equipo.", F(Etapa.Imagenes).Modo == Modo.NoAplica ? Modo.NoAplica : Modo.Auto, F(Etapa.Imagenes).Nota, () => PorPlan(p => EtapaImagenes.Ejecutar(paciente, p, this, () => Orden(p))));
             // mandatorio solo en electrones o Static3D de mama (estructura PTV_WB_Eval / PTV_CW_Eval); en el resto es opcional
             bool posicObl = Tec == Tecnica.Electrones || (Tec == Tecnica.Static3DC && DetectorTecnica.EsMama(infos[0]));
-            add("Posic", "Posicionamiento 3D", "Abre el posicionamiento 3D (contorno de los campos sobre la piel).", F(Etapa.Imagenes).Modo == Modo.NoAplica ? Modo.NoAplica : Modo.Guiado,
+            add("Posic", "Posicionamiento 3D", "Abre el posicionamiento 3D (contorno de los campos sobre la piel).", F(Etapa.Imagenes).Modo == Modo.NoAplica || !posicObl ? Modo.NoAplica : Modo.Guiado,   // fuera de electrones/mama arranca deshabilitada (Agregar)
                 DetectorTecnica.EsMama(infos[0]) ? "mama: campos tildados" : "", () => PorPlan(p => EtapaImagenes.Posicionar(paciente, p, this)));
             r.Last().Opc = !posicObl;
             // siempre opcional: arranca deshabilitada y se suma con "Agregar"
@@ -406,6 +406,10 @@ namespace CalcIndep.Plugin
                 if (Bloqueada(f) || (estado.TryGetValue(f.Clave, out e) && e != Est.Pendiente)) continue;
                 Correr(f);
             }
+            // el flujo se detuvo: el foco pasa a la próxima tarea obligatoria que pide intervención (salvo que haya un aviso a la vista)
+            if (ocupado || (seleccion != null && avisos.ContainsKey(seleccion))) return;
+            var sig = Filas().FirstOrDefault(x => x.Modo == Modo.Guiado && !x.Opc && x.Correr != null && !Hecha(x.Clave) && !Bloqueada(x) || x.Clave == Orden_ && !Hecha(Orden_));
+            if (sig != null && sig.Clave != seleccion) { seleccion = sig.Clave; Refrescar(); }
         }
 
         bool Correr(Fila f)

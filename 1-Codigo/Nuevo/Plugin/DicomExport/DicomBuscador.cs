@@ -20,6 +20,8 @@ namespace DicomExport.Core
         /// <summary>Fecha/hora (ContentDate + ContentTime) de la última imagen.</summary>
         public System.DateTime Fecha { get; set; }
         public List<int> Campos { get; set; } = new List<int>();
+        /// <summary>(SOPInstanceUID, RTImageLabel) de cada imagen; la etiqueta puede venir vacía si el daemon no la devuelve.</summary>
+        public List<KeyValuePair<string, string>> Imagenes { get; set; } = new List<KeyValuePair<string, string>>();
 
         public override string ToString()
         {
@@ -72,6 +74,7 @@ namespace DicomExport.Core
             q.Elements.Add(new UniqueIdentifier(TagHelper.SeriesInstanceUID, ""));
             q.Elements.Add(new UniqueIdentifier(TagHelper.SOPInstanceUID, ""));
             q.Elements.Add(new CodeString(TagHelper.Modality, "RTIMAGE"));
+            q.Elements.Add(new ShortString(TagHelper.RTImageLabel, ""));   // RTImageLabel
             q.Elements.Add(new EvilDICOM.Core.Element.Date(TagHelper.ContentDate, ""));
             q.Elements.Add(new EvilDICOM.Core.Element.Time(TagHelper.ContentTime, ""));
             var seq = new Sequence { Tag = TagHelper.ReferencedRTPlanSequence };
@@ -91,7 +94,8 @@ namespace DicomExport.Core
                     PlanUid = Texto(g.First(), "00081155"),
                     NumImagenes = g.Count(),
                     Fecha = g.Max(d => Fecha(d)),
-                    Campos = g.Select(d => Texto(d, "300C0006")).Where(t => t.Length > 0).Select(int.Parse).OrderBy(n => n).ToList()
+                    Campos = g.Select(d => Texto(d, "300C0006")).Where(t => t.Length > 0).Select(int.Parse).OrderBy(n => n).ToList(),
+                    Imagenes = g.Select(d => new KeyValuePair<string, string>(Texto(d, "00080018"), Texto(d, "30020002"))).ToList()
                 })
                 .OrderBy(s => s.Fecha).ToList();
         }

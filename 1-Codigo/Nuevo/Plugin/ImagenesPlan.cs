@@ -140,6 +140,16 @@ namespace CalcIndep.Plugin
                 }
             }
 
+            // sagital/coronal: ancho recortado al body completo (+ margen), como el axial; así el alto del PDF puede crecer
+            int sa0 = 0, sa1 = img.YSize - 1, ca0 = 0, ca1 = img.XSize - 1;
+            if (body != null)
+            {
+                var bb = body.MeshGeometry.Bounds;
+                sa0 = Lim((int)Math.Floor((bb.Y - MARGEN_MM - img.Origin.y) / img.YRes), img.YSize);
+                sa1 = Lim((int)Math.Ceiling((bb.Y + bb.SizeY + MARGEN_MM - img.Origin.y) / img.YRes), img.YSize);
+                ca0 = Lim((int)Math.Floor((bb.X - MARGEN_MM - img.Origin.x) / img.XRes), img.XSize);
+                ca1 = Lim((int)Math.Ceiling((bb.X + bb.SizeX + MARGEN_MM - img.Origin.x) / img.XRes), img.XSize);
+            }
             var vistas = new List<byte[]>();
             // axial: (a,b)=(i,j) en el corte ck
             vistas.Add(Dibujar(img, dosis, a0, a1, b0, b1, 1.0, false,
@@ -147,12 +157,12 @@ namespace CalcIndep.Plugin
                 (a, b) => Bil((i, j) => hu(i, j, ck), a, b, 0, xs - 1, 0, ys - 1),
                 null, estructuras, ck, niveles));
             // sagital: (a,b)=(j,k) en el plano i=ci
-            vistas.Add(Dibujar(img, dosis, 0, img.YSize - 1, kMin, kMax, img.ZRes / img.YRes, true,
+            vistas.Add(Dibujar(img, dosis, sa0, sa1, kMin, kMax, img.ZRes / img.YRes, true,
                 (a, b) => new[] { (double)ci, a, b },
                 (a, b) => Bil((j, k) => hu(ci, j, k), a, b, 0, ys - 1, kMin, kMax),
                 (s, k) => Cruces(s, k, img, false, ci * img.XRes + img.Origin.x), estructuras, -1, niveles));
             // coronal: (a,b)=(i,k) en el plano j=cj
-            vistas.Add(Dibujar(img, dosis, 0, img.XSize - 1, kMin, kMax, img.ZRes / img.XRes, true,
+            vistas.Add(Dibujar(img, dosis, ca0, ca1, kMin, kMax, img.ZRes / img.XRes, true,
                 (a, b) => new[] { a, (double)cj, b },
                 (a, b) => Bil((i, k) => hu(i, cj, k), a, b, 0, xs - 1, kMin, kMax),
                 (s, k) => Cruces(s, k, img, true, cj * img.YRes + img.Origin.y), estructuras, -1, niveles));

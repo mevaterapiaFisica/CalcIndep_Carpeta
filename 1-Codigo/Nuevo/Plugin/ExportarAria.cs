@@ -34,6 +34,7 @@ namespace CalcIndep.Plugin
             if (ss == null || ss.Image == null) { Avisos.Mostrar(owner, "El plan no tiene structure set con imagen.", "DICOM"); return null; }
             var uids = new PlanUids { RpUid = rp, RsUid = ss.UID, CtSeriesUid = ss.Image.Series.UID };
             string study = ss.Image.Series.Study.UID;
+            var setupIds = new System.Collections.Generic.HashSet<string>(plan.Beams.Where(b => b.IsSetupField).Select(b => b.Id));
 
             var cfg = NetworkConfig.Load(IniPath);
             string temp = Path.Combine(Path.GetTempPath(), "CalcIndepDicom_" + Guid.NewGuid().ToString("N"));
@@ -54,7 +55,14 @@ namespace CalcIndep.Plugin
                 escribir("Buscando las imágenes de referencia del plan...");
                 var series = new DicomBuscador(cfg).BuscarSeriesRI(pid, study);
                 var serie = SerieRI.Elegir(series, rp, 0, null, false);
-                if (serie != null) uids.RiSeriesUids.Add(serie.SeriesUid); else escribir("[WARN] no se encontró serie de RT Images para este plan");
+                if (serie == null) escribir("[WARN] no se encontró serie de RT Images para este plan");
+                else
+                {
+                    // solo los DRR de los campos de setup ("<campo>-DRR"); si el daemon no devuelve etiquetas o no coincide ninguna, se trae la serie entera
+                    var setup = serie.Imagenes.Where(i => i.Value.EndsWith("-DRR") && setupIds.Contains(i.Value.Substring(0, i.Value.Length - 4))).Select(i => i.Key).ToList();
+                    if (setup.Count > 0) { uids.RiUids.AddRange(setup); escribir("DRR de setup: " + setup.Count + " de " + serie.NumImagenes + " imágenes de la serie"); }
+                    else { uids.RiSeriesUids.Add(serie.SeriesUid); escribir("[WARN] sin etiquetas de DRR de setup en el daemon: se trae la serie entera"); }
+                }
                 new DicomExporter(cfg, escribir).Exportar(uids, opciones, destinos, null);
             }).ContinueWith(t =>
             {
