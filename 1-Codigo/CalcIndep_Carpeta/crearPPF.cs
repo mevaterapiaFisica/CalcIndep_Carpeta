@@ -12,6 +12,13 @@ namespace CalcIndep_Carpeta
 {
     public static partial class crearPPF
     {
+        // El programa en uso clínico no redondea; el plugin nuevo lo activa (gantry, colimador y camilla a entero en el PPF).
+        public static bool RedondearAngulos = false;
+        static double Ang(double iec, Beam campo)
+        {
+            double v = IECaVarian(iec, EquipoEsIEC(campo));
+            return RedondearAngulos ? Math.Round(v, MidpointRounding.AwayFromZero) : v;
+        }
 #if NUEVO
         static string RutaPrograma { get { return @"\\ARIAMEVADB-SVR\va_data$\Calculo Independiente"; } }
 #else
@@ -105,10 +112,10 @@ namespace CalcIndep_Carpeta
                 x2 = 0;
             }
             //campo.
-            string gantry = IECaVarian(campo.ControlPoints[0].GantryAngle,EquipoEsIEC(campo)).ToString();
+            string gantry = Ang(campo.ControlPoints[0].GantryAngle, campo).ToString();
             if (campo.ControlPoints.Last().GantryAngle != campo.ControlPoints.First().GantryAngle)
             {
-                gantry += "->" + IECaVarian(campo.ControlPoints.Last().GantryAngle, EquipoEsIEC(campo)).ToString();
+                gantry += "->" + Ang(campo.ControlPoints.Last().GantryAngle, campo).ToString();
             }
             string cuna = "NONE";
             string orientacionCuna = "----";
@@ -122,10 +129,10 @@ namespace CalcIndep_Carpeta
             campoPPF.Add("ISO" + (posicionIsoEnLista(campo.IsocenterPosition, plan) + 1).ToString());
             campoPPF.Add(tamY.ToString());
             campoPPF.Add(tamX.ToString());
-            campoPPF.Add(IECaVarian(campo.ControlPoints[0].PatientSupportAngle, EquipoEsIEC(campo)).ToString());
+            campoPPF.Add(Ang(campo.ControlPoints[0].PatientSupportAngle, campo).ToString());
             campoPPF.Add(gantry);
             campoPPF.Add("0");
-            campoPPF.Add(IECaVarian(campo.ControlPoints[0].CollimatorAngle, EquipoEsIEC(campo)).ToString());
+            campoPPF.Add(Ang(campo.ControlPoints[0].CollimatorAngle, campo).ToString());
             //campoPPF.Add()
             campoPPF.Add(Math.Round((campo.WeightFactor * factorPesos), 5).ToString());
             campoPPF.Add(cuna);

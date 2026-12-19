@@ -42,6 +42,8 @@ namespace CalcIndep.Plugin
             {
                 var vp = w.Owner as VentanaPrincipal;
                 if (vp == null) return;
+                vp.Atenuar(true);
+                w.Closed += (s2, e2) => vp.Atenuar(false);
                 var franja = Franja(vp);
                 var c = w.Content as UIElement;
                 if (franja != null && c != null)

@@ -49,6 +49,15 @@ namespace CalcIndep.Plugin
         bool confirmado;
         bool ocupado;
 
+        // velo que atenúa la ventana principal mientras hay una secundaria abierta (cuenta de ventanas, por si se anidan)
+        readonly Border velo = new Border { Background = new SolidColorBrush(Color.FromArgb(0x66, 0x1C, 0x2B, 0x2D)), Visibility = Visibility.Collapsed };
+        int secundarias;
+        internal void Atenuar(bool on)
+        {
+            secundarias = Math.Max(0, secundarias + (on ? 1 : -1));
+            velo.Visibility = secundarias > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         static Brush Rgb(byte r, byte g, byte b) { return new SolidColorBrush(Color.FromRgb(r, g, b)); }
         static readonly Brush Verde = Rgb(0x16, 0xA3, 0x4A);
         static readonly Brush VerdeClaro = Rgb(0xE3, 0xF5, 0xE8);
@@ -128,7 +137,9 @@ namespace CalcIndep.Plugin
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
             g.Children.Add(izq);
             Grid.SetColumn(der, 1); g.Children.Add(der);
-            Content = g;
+            var raiz = new Grid();
+            raiz.Children.Add(g); raiz.Children.Add(velo);
+            Content = raiz;
             Refrescar();
         }
 
@@ -478,6 +489,7 @@ namespace CalcIndep.Plugin
         {
             try
             {
+                CalcIndep_Carpeta.crearPPF.RedondearAngulos = true;   // el PPF del plugin lleva gantry, colimador y camilla en enteros
                 foreach (var plan in planes)
                 {
                     string carpeta = CalcIndep_Carpeta.IO.crearCarpetaPaciente(paciente.LastName, paciente.FirstName, paciente.Id,

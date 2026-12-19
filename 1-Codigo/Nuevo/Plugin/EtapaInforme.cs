@@ -170,6 +170,11 @@ namespace CalcIndep.Plugin
             return Temporal(generadas[i]);
         }
 
+        static double Aspecto(string archivo)
+        {
+            using (var b = System.Drawing.Image.FromFile(archivo)) return (double)b.Height / b.Width;
+        }
+
         Document Armar(List<Structure> elegidas)
         {
             seleccion = elegidas; generadas = null;
@@ -204,13 +209,18 @@ namespace CalcIndep.Plugin
             sec.AddParagraph("Figura 1. Corte axial de la lesión", "Texto Centro Cursiva");
             sec.AddParagraph("En la Figura 2, se muestran las vistas coronal y sagital reconstruidas a partir de los cortes tomográficos axiales.", "Texto");
 
+            // coronal y sagital van alineadas: misma altura; el ancho se reparte según la proporción de cada una (la coronal sale más ancha)
+            string pCor = Img(2), pSag = Img(1);
+            double aCor = Aspecto(pCor), aSag = Aspecto(pSag);          // alto / ancho
+            double k = 17.0 / (1 / aCor + 1 / aSag);                    // altura común en cm; ancho total de las dos = 17 cm
+            double wCor = k / aCor, wSag = k / aSag;
             var imgs = new Table();
-            imgs.AddColumn(new Unit(9, UnitType.Centimeter));
-            imgs.AddColumn(new Unit(9, UnitType.Centimeter));
+            imgs.AddColumn(new Unit(wCor + 0.4, UnitType.Centimeter));
+            imgs.AddColumn(new Unit(wSag + 0.4, UnitType.Centimeter));
             imgs.AddRow();
             imgs.Rows.LeftIndent = "1cm";
-            imgs.Rows[0].Cells[0].AddImage(Img(2)).Width = new Unit(8.5, UnitType.Centimeter); // coronal
-            imgs.Rows[0].Cells[1].AddImage(Img(1)).Width = new Unit(8.5, UnitType.Centimeter); // sagital
+            imgs.Rows[0].Cells[0].AddImage(pCor).Width = new Unit(wCor, UnitType.Centimeter);
+            imgs.Rows[0].Cells[1].AddImage(pSag).Width = new Unit(wSag, UnitType.Centimeter);
             sec.Add(imgs);
             sec.AddParagraph("Figura 2. Vista coronal y sagital reconstruidas en el plano isocentrico", "Texto Centro Cursiva");
 

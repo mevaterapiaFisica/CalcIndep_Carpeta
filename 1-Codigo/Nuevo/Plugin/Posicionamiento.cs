@@ -301,12 +301,10 @@ namespace CalcIndep.Plugin
                 fila.Children.Add(chk); fila.Children.Add(nom);
                 lista.Items.Add(fila); filas.Add(Tuple.Create(chk, nom, c));
             }
-            Func<string, double, double, double, Slider> slider = (t, mn, mx, v) => new Slider { Minimum = mn, Maximum = mx, Value = v, Margin = new Thickness(0, 0, 0, 6) };
-            var sAz = slider("", -90, 90, 25); var sEl = slider("", -70, 70, 10); var sZoom = slider("", 200, 900, 450);
-            var img = new System.Windows.Controls.Image { Width = W, Height = H, Stretch = System.Windows.Media.Stretch.Uniform };
+            var img = new System.Windows.Controls.Image { Width = W, Height = H, Stretch = System.Windows.Media.Stretch.Uniform, Cursor = System.Windows.Input.Cursors.SizeAll };
             var estado = new TextBlock { Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
-            Func<Campo, Bitmap> dibujar = c => { Calcular(malla, c); return Render(malla, c, c.Az, c.El, c.Ancho, W, H); };
-            bool cargando = false; // al cambiar de campo se cargan sus deslizadores sin pisar los valores
+            Func<Campo, double, Bitmap> dibujar = (c, esc) => { Calcular(malla, c); return Render(malla, c, c.Az, c.El, c.Ancho, (int)(W * esc), (int)(H * esc)); };
+            bool arrastrando = false; // mientras se arrastra se dibuja a media resolución; al soltar, completa
             bool pendiente = false;
             Action refrescar = () =>
             {
@@ -315,26 +313,44 @@ namespace CalcIndep.Plugin
                 w.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     pendiente = false;
-                    System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
-                    try { using (var bmp = dibujar(filas[lista.SelectedIndex].Item3)) img.Source = Fuente(bmp); }
+                    if (lista.SelectedIndex < 0) return;
+                    if (!arrastrando) System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+                    var reloj = System.Diagnostics.Stopwatch.StartNew();
+                    try { using (var bmp = dibujar(filas[lista.SelectedIndex].Item3, arrastrando ? 0.5 : 1)) img.Source = Fuente(bmp); estado.Text = "Último dibujo: " + reloj.ElapsedMilliseconds + " ms"; }
                     catch (Exception ex) { estado.Text = "Error: " + ex.Message; }
-                    finally { System.Windows.Input.Mouse.OverrideCursor = null; }
+                    finally { if (!arrastrando) System.Windows.Input.Mouse.OverrideCursor = null; }
                 }), System.Windows.Threading.DispatcherPriority.Background);
             };
-            lista.SelectionChanged += (s, e) =>
+            lista.SelectionChanged += (s, e) => refrescar();
+
+            // mouse: izquierdo arrastrar = girar; derecho arrastrar (o rueda) = acercar/alejar
+            Func<Campo> actual = () => filas[lista.SelectedIndex].Item3;
+            Func<double, double, double, double> acotar = (v, mn, mx) => Math.Max(mn, Math.Min(mx, v));
+            System.Windows.Point? ultimo = null; System.Windows.Input.MouseButton boton = System.Windows.Input.MouseButton.Left;
+            img.MouseDown += (s, e) =>
+            {
+                if (lista.SelectedIndex < 0 || (e.ChangedButton != System.Windows.Input.MouseButton.Left && e.ChangedButton != System.Windows.Input.MouseButton.Right)) return;
+                ultimo = e.GetPosition(img); boton = e.ChangedButton; arrastrando = true; img.CaptureMouse();
+            };
+            img.MouseMove += (s, e) =>
+            {
+                if (ultimo == null || lista.SelectedIndex < 0) return;
+                var p = e.GetPosition(img); double dx = p.X - ultimo.Value.X, dy = p.Y - ultimo.Value.Y; ultimo = p;
+                var c = actual();
+                if (boton == System.Windows.Input.MouseButton.Left) { c.Az = acotar(c.Az + dx * 0.3, -90, 90); c.El = acotar(c.El - dy * 0.3, -70, 70); }
+                else c.Ancho = acotar(c.Ancho * Math.Exp(dy * 0.005), 200, 900);
+                refrescar();
+            };
+            img.MouseUp += (s, e) =>
+            {
+                if (ultimo == null) return;
+                ultimo = null; arrastrando = false; img.ReleaseMouseCapture(); refrescar();
+            };
+            img.MouseWheel += (s, e) =>
             {
                 if (lista.SelectedIndex < 0) return;
-                var c = filas[lista.SelectedIndex].Item3;
-                cargando = true; sAz.Value = c.Az; sEl.Value = c.El; sZoom.Value = c.Ancho; cargando = false;
-                refrescar();
+                var c = actual(); c.Ancho = acotar(c.Ancho * (e.Delta > 0 ? 0.9 : 1.1), 200, 900); refrescar();
             };
-            Action cambio = () =>
-            {
-                if (cargando || lista.SelectedIndex < 0) return;
-                var c = filas[lista.SelectedIndex].Item3; c.Az = sAz.Value; c.El = sEl.Value; c.Ancho = sZoom.Value;
-                refrescar();
-            };
-            sAz.ValueChanged += (s, e) => cambio(); sEl.ValueChanged += (s, e) => cambio(); sZoom.ValueChanged += (s, e) => cambio();
 
             int guardadas = 0;
             var ok = new Button { Content = "Guardar tildados", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 8, 0, 0) };
@@ -345,7 +361,7 @@ namespace CalcIndep.Plugin
                 try
                 {
                     foreach (var f in filas.Where(x => x.Item1.IsChecked == true))
-                        using (var bmp = dibujar(f.Item3))
+                        using (var bmp = dibujar(f.Item3, 1))
                         {
                             string nombre = string.Join("_", f.Item2.Text.Split(Path.GetInvalidFileNameChars()));
                             bmp.Save(CalcIndep_Carpeta.IO.GetUniqueFilename(carpeta + @"\", nombre, "png"), ImageFormat.Png); guardadas++;
@@ -360,9 +376,7 @@ namespace CalcIndep.Plugin
             var izq = new StackPanel { Width = 250, Margin = new Thickness(8) };
             izq.Children.Add(new TextBlock { Text = "Campos (tildar los que se guardan; el nombre es el del archivo):", TextWrapping = TextWrapping.Wrap });
             izq.Children.Add(lista);
-            izq.Children.Add(new TextBlock { Text = "Giro izquierda/derecha", Margin = new Thickness(0, 8, 0, 0) }); izq.Children.Add(sAz);
-            izq.Children.Add(new TextBlock { Text = "Giro arriba/abajo" }); izq.Children.Add(sEl);
-            izq.Children.Add(new TextBlock { Text = "Ancho de la vista (mm)" }); izq.Children.Add(sZoom);
+            izq.Children.Add(new TextBlock { Text = "En la imagen: botón izquierdo y arrastrar = girar; botón derecho y arrastrar (o rueda) = acercar / alejar.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0), Foreground = Estilo.Suave });
             izq.Children.Add(ok); izq.Children.Add(cerrar); izq.Children.Add(estado);
             var dock = new DockPanel();
             DockPanel.SetDock(izq, Dock.Left);
