@@ -44,7 +44,7 @@ Los objetos de ESAPI tienen afinidad de hilo: leer CUALQUIER propiedad/método (
 3. Informe: reducir tiempo si hace falta (`SUPER` 2→1); estructuras por defecto según flujo (preguntar al usuario cuáles por técnica); presets por etapas; unificar con `crearInforme`/`crearInformeSuma` del viejo (código muerto en gran parte).
 4. DICOM: borrado opcional de RI sobrantes; exportación vía DicomExport.Core (Fase 6, fuente/DLL no están en el repo); Quilmes fuera.
 5. Sitramed helper (plugin deja un pedido en carpeta cola; helper Meva.Rt lo sube; Playwright requiere .NET 6+).
-6. Viamonte (DicomID/RefToIso); tabla OAR SRS desde Golden Data; TSET (flujo propio con MATLAB, etapa posterior); IGRT seleccionable a mano.
+6. Tabla OAR (off-axis ratio) del 6X-SRS desde Golden Data (CI de SRS: hoy avisa, ver PlanActualizacion.md); TSET (flujo propio con MATLAB, segunda fase). Viamonte: quitado (2026-12-21). IGRT a mano: definitivo asi.
 7. Pruebas en Eclipse 15.6 y 18.2: SOLO cuando todo funcione en 13.6 (hoy solo 13.6; SJ pasará a 18.2, Viamonte 15.6).
 8. Seguridad: rotar el client secret de Google OAuth; endurecer credenciales.
 9. Fase 6 (automatizaciones) y 7 (validación y puesta en marcha).
@@ -73,7 +73,7 @@ prueba42: Estilo.cs (aspecto común: botones/campos/colores en código) aplicado
 prueba43: Dialogos.cs (Informar/Preguntar/Elegir con el aspecto común; ya no queda ningún MessageBox en el plugin) y Plantillas.cs (ComboBox, CheckBox, ListBox, DataGrid, TabControl con XamlReader.Parse en runtime, sin BAML). Probado solo con arnés mínimo fuera de Eclipse (carga y abre sin error); falta verlo en Eclipse. Sliders de Posicionamiento siguen con el aspecto por defecto.
 
 ## TAREAS PARA EL PRÓXIMO CHAT (2026-12-17)
-Estado: rama local `master`, NO `main` (push: `git push origin master`, solo si el usuario lo pide). Build vigente `Nuevo/Plugin/bin/prueba52` (solo 13_6; 15_6/18_2 sin recompilar desde prueba34). prueba43-48 probadas en Eclipse 13.6 (sección A); prueba49-52 SIN PROBAR en Eclipse (sección A2). Siguiente carpeta de build: prueba53.
+Estado: rama local `master`, NO `main` (push: `git push origin master`, solo si el usuario lo pide). Build vigente `Nuevo/Plugin/bin/prueba54` (53: envio Exactrac/Luna sin probar; 54: chequeos portados) (solo 13_6; 15_6/18_2 sin recompilar desde prueba34). prueba43-48 probadas en Eclipse 13.6 (sección A); prueba49-52 SIN PROBAR en Eclipse (sección A2). Siguiente carpeta de build: prueba55.
 
 ### A. HECHO (2026-12-18): prueba43 a prueba48 probadas en Eclipse 13.6 por el usuario, incluida suma real. Sin pendientes de prueba en 13.6.
 Cambios desde prueba43 (commits dd5b4c5, 5b1a924, 5ac3b8a; build vigente `Nuevo/Plugin/bin/prueba48`, solo 13_6):
@@ -85,7 +85,7 @@ Cambios desde prueba43 (commits dd5b4c5, 5b1a924, 5ac3b8a; build vigente `Nuevo/
 - PPF: ángulos enteros solo desde el plugin (`crearPPF.RedondearAngulos`, apagado por defecto: crearPPF.cs lo comparte el programa en uso clínico).
 - Posicionamiento 3D: sin sliders; mouse (izq girar, der/rueda zoom), media resolución al arrastrar, muestra ms del último dibujo. Velo sobre la ventana principal mientras hay una secundaria abierta.
 
-### A2. HECHO (2026-12-21), SIN PROBAR en Eclipse: prueba49 a prueba52. Pedir al usuario el resultado.
+### A2. HECHO (2026-12-21): prueba49 a prueba52. Usuario: estructuras DVH OK (agrega a mano si hace falta); PresetsIsodosis.txt ya copiado a la red (pisado 2026-12-21); SIN PROBAR solo el tipo de tratamiento del informe (prueba51-52) y redaccion TBI.
 - prueba49: estructuras del DVH tildadas por defecto según regla (`Core/EstructurasInforme.cs`, con tests). NO: empieza con "z" o contiene opti, ring, !, and, sub, couch, acc, mip, avg. SÍ (si no cae en NO): contiene gtv/ctv/itv/prv/ptv o tipo DICOM ORGAN. Riesgo conocido: "and"/"sub"/"acc"/"ring" por subcadena excluyen nombres como Mandibula, Glandula, Spring; si molesta, pasar a palabra completa.
 - prueba50: `Insumos/PresetsIsodosis.txt` con RC y SBRT (120/100/80/50/25, se elige solo en técnicas RC/SBRT; el nombre "RC y SBRT" debe quedar exacto), Cabeza y Cuello, Canal Anal, Pelvis+Retro. Los presets nuevos se agregan solo en el .txt. OJO: el programa lee `PresetsIsodosis.txt` de la carpeta de red `\\ARIAMEVADB-SVR\va_data$\Calculo Independiente`, donde ya existe uno de OTRO formato (programa viejo: clave contenida en el ID del plan, máx. 8 niveles, hoy solo ejemplos comentados). NO se sobrescribió; el usuario decide si copia el nuevo.
 - prueba51-52: tipo de tratamiento del informe = lista desplegable no editable (`InformeFormato.Tipos`): 3DC, IMRT, VMAT, electrones, SRS, SBRT, IGRT, TBI. Textos de SRS/SBRT/IGRT tomados de `DatosPlanSuma.cs` del programa original; TBI nuevo ("de irradiación corporal total (TBI)", redacción mía, confirmar). Preselección: RC (haz SRS o VMAT) -> SRS; SBRT (haz SRS o VMAT) -> SBRT; IGRT -> IGRT; TBI -> TBI; VMAT -> VMAT; electrones; resto 3DC.
@@ -93,11 +93,12 @@ Cambios desde prueba43 (commits dd5b4c5, 5b1a924, 5ac3b8a; build vigente `Nuevo/
 ### B. Pendientes de formato: ninguno. (Opcional: ajustar opacidad del velo en `VentanaPrincipal.velo` si el usuario lo pide.)
 
 ### C. Funciones pendientes (pedir datos al usuario)
-- Informe: presets de isodosis por etapas (ej. canal anal 3 etapas; formato a definir); reducir tiempo (`SUPER` 2→1) si hace falta.
-- DICOM: confirmar que exportación desde ARIA funciona contra el daemon; Quilmes fuera.
+- Informe: presets por etapas YA estan en PresetsIsodosis.txt; reducir tiempo (`SUPER` 2→1) si hace falta.
+- DICOM: exportación ARIA contra el daemon CONFIRMADA OK (2026-12-21); Quilmes fuera.
 - Sitramed helper (plugin deja pedido en carpeta cola; helper Meva.Rt lo sube; Playwright requiere .NET 6+).
-- Viamonte (DicomID/RefToIso); tabla OAR SRS desde Golden Data; TSET (flujo propio con MATLAB, etapa posterior); IGRT seleccionable a mano.
-- Chequeos: Proyecto Chequeos (posterior, más completo) se compara y migra algunos más adelante; hoy se reutiliza `Chequeos.cs`.
+- prueba53 (SIN PROBAR): envio a Exactrac (CT+RS+RP, auto en RC/SBRT Eq4) y Luna (RS+RP, guiada) por C-MOVE del daemon directo a los destinos PROXY / LUNA3D (hay que registrarlos en el daemon; AE_EXACTRAC / AE_LUNA en DicomExport_config.ini). Codigo: Plugin/EtapaEnvioDicom.cs, DicomExporter.Enviar. Si el nodo rechaza al daemon como origen: plan B = C-STORE propio desde el plugin.
+- Tabla OAR (off-axis ratio) 6X-SRS desde Golden Data; TSET (flujo MATLAB, segunda fase). Viamonte quitado; IGRT a mano definitivo.
+- Chequeos: comunes con Proyecto Chequeos YA portados (2026-12-21, prueba54, SIN PROBAR en Eclipse): isoEnArcos (VMAT, solo si el arco cruza al lado del iso), camposQueRequierenLateralizar (fijos, >5cm), isoCercaDeOrigen sin referencia = no aplica, doseRate por Equipos.csv (corrige bug 320/240), camilla por Equipos.csv + BrainLAB/ICT Eq4, X VMAT 16cm, merge criterio Proyecto, UMporSubField 2 dec, campos de setup (existencia, DRR, ant/lat, lateral del lado del iso) activos en plan y suma. Chequeos.cs es compartido con el programa viejo (cambia al recompilarlo). Dudas: setup lateral a 180 en Eq3/Eq4 con iso a la derecha (tal cual Proyecto); tieneCamposSetUp puede avisar siempre si los DRR de setup se crean despues. Pendiente: otros chequeos solo-Proyecto (tolerancia, prescripcion, bolus, SSD, etc.).
 
 ### D. Después de que TODO funcione en 13.6
 - Recompilar y probar en 15_6 y 18_2 (`build.ps1`; SJ → 18.2, Viamonte 15.6).

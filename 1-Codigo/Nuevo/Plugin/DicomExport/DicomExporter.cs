@@ -24,6 +24,7 @@ namespace DicomExport.Core
     public class DicomExporter
     {
         private const int CMOVE_TIMEOUT_MS = 30000;
+        private const int ENVIO_TIMEOUT_MS = 300000; // el C-MOVE a un destino remoto vuelve recién cuando terminó de enviar todo
         private const int ESPERA_ARCHIVOS_SEG = 120;
         private const int ESTABILIDAD_SEG = 5;
 
@@ -109,6 +110,22 @@ namespace DicomExport.Core
             return escritos;
         }
 
+        /// <summary>
+        /// Envía lo pedido en <paramref name="o"/> directo a un destino registrado en el daemon (C-MOVE a <paramref name="aeDestino"/>, p. ej. Exactrac/Luna).
+        /// No pasa por VMSFD ni por carpetas. Devuelve true si el daemon aceptó todos los pedidos (no confirma la recepción del destino).
+        /// </summary>
+        public bool Enviar(PlanUids u, ExportOptions o, string aeDestino)
+        {
+            var pedidos = new List<KeyValuePair<string, string>>();
+            if (Pidio(o, u, "CT")) pedidos.Add(Pedido("SERIES", u.CtSeriesUid, "CT"));
+            if (Pidio(o, u, "RTSTRUCT")) pedidos.Add(Pedido("IMAGE", u.RsUid, "RS"));
+            if (Pidio(o, u, "RTPLAN")) pedidos.Add(Pedido("IMAGE", u.RpUid, "RP"));
+            if (pedidos.Count == 0) throw new ArgumentException("Nada para enviar");
+            bool ok = true;
+            foreach (var p in pedidos) ok &= DispararCMove(p.Key, p.Value, aeDestino, ENVIO_TIMEOUT_MS);
+            return ok;
+        }
+
         private static bool Pidio(ExportOptions o, PlanUids u, string modality)
         {
             switch (modality)
@@ -151,7 +168,7 @@ namespace DicomExport.Core
         }
 
         // ─── C-MOVE ───────────────────────────────────────────────────────────
-        private void DispararCMove(string level, string uid)
+        private bool DispararCMove(string level, string uid, string aeDestino = null, int timeoutMs = CMOVE_TIMEOUT_MS)
         {
             try
             {
@@ -162,7 +179,7 @@ namespace DicomExport.Core
                     case "IMAGE": iod.Elements.Add(new UniqueIdentifier(TagHelper.SOPInstanceUID, uid)); break;
                     case "SERIES": iod.Elements.Add(new UniqueIdentifier(TagHelper.SeriesInstanceUID, uid)); break;
                 }
-                var request = new CMoveRequest(iod, _net.AeDestino, Root.STUDY, Priority.MEDIUM, 1);
+                var request = new CMoveRequest(iod, aeDestino ?? _net.AeDestino, Root.STUDY, Priority.MEDIUM, 1);
                 var localEntity = new Entity(_net.AeLocal, _net.IpLocal, 0);
                 var remoteAria = new Entity(_net.AeAria, _net.IpDaemon, _net.PortDaemon);
                 var scu = new DICOMSCU(localEntity);
@@ -170,13 +187,14 @@ namespace DicomExport.Core
                 // SendMessage bloquea indefinidamente si ARIA no responde → Task con timeout.
                 SendStatus response = null;
                 var task = System.Threading.Tasks.Task.Run(() => { response = scu.SendMessage(request, remoteAria); });
-                if (!task.Wait(CMOVE_TIMEOUT_MS))
-                { _log("   [WARN] C-MOVE timeout (" + CMOVE_TIMEOUT_MS / 1000 + "s) para " + level + ":" + uid); return; }
+                if (!task.Wait(timeoutMs))
+                { _log("   [WARN] C-MOVE timeout (" + timeoutMs / 1000 + "s) para " + level + ":" + uid); return false; }
 
                 if (response != null && !response.WasAccepted)
-                    _log("   [WARN] C-MOVE no aceptado para " + level + ":" + uid);
+                { _log("   [WARN] C-MOVE no aceptado para " + level + ":" + uid); return false; }
+                return response != null;
             }
-            catch (Exception ex) { _log("   [WARN] C-MOVE falló para " + level + ":" + uid + " → " + ex.Message); }
+            catch (Exception ex) { _log("   [WARN] C-MOVE falló para " + level + ":" + uid + " → " + ex.Message); return false; }
         }
 
         // ─── Espera de archivos ───────────────────────────────────────────────

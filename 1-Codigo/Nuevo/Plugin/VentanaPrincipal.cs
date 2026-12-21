@@ -207,6 +207,8 @@ namespace CalcIndep.Plugin
             add("CI", "Cálculo independiente", "Calcula el CI contra el plan CI del curso y genera el PDF y el _CI.txt.", F(Etapa.CalculoIndep).Modo, F(Etapa.CalculoIndep).Nota, () => PorPlan(p => EtapaCI.Ejecutar(paciente, p, this)));
             add("Informe", "Informe", esSuma ? "Informe con dosis, isodosis e imágenes. En una suma se elige entre el informe de la suma o uno por plan." : "Informe con dosis, isodosis e imágenes.", F(Etapa.Informe).Modo, F(Etapa.Informe).Nota, Informe);
             add("Dicom", "Mover DICOM", "Mueve RP y los DRR (RI) a 1 - Inicios (sin CT, RD ni RS)" + (esSuma ? " (una subcarpeta por plan)." : "."), F(Etapa.Dicom).Modo, F(Etapa.Dicom).Nota, () => PorPlan(p => EtapaDicom.Ejecutar(paciente, p, this, esSuma)));
+            add("Exactrac", "Enviar a Exactrac", "Envía CT, RS y RP del plan a Exactrac (destino PROXY del daemon de ARIA).", F(Etapa.Exactrac).Modo, F(Etapa.Exactrac).Nota, () => PorPlan(p => EtapaEnvioDicom.Ejecutar(paciente, p, this, false)));
+            add("Luna", "Enviar a Luna (SGRT)", "Envía RS y RP del plan a Luna (destino LUNA3D del daemon de ARIA).", F(Etapa.Luna).Modo, F(Etapa.Luna).Nota, () => PorPlan(p => EtapaEnvioDicom.Ejecutar(paciente, p, this, true)));
             // orden = secuencia del flujo: automáticas libres, orden de campos (intervención), automáticas que dependen de él,
             // otras obligatorias a mano, opcionales, y al final las que no aplican (OrderBy es estable)
             Func<Fila, int> grupo = f => f.Modo == Modo.NoAplica ? 5 : f.Opc ? 4 : f.Clave == Orden_ ? 1

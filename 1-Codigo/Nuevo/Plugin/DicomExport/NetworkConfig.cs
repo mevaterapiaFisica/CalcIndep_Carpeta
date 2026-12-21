@@ -18,6 +18,9 @@ namespace DicomExport.Core
         public string IpLocal { get; set; } = "127.0.0.1";
         /// <summary>Segundos máx. esperando el lock de VMSFD (otro usuario exportando).</summary>
         public int LockTimeoutSeg { get; set; } = 600;
+        /// <summary>Nombres (AE) con que Exactrac y Luna están registrados como destino de C-MOVE en el daemon.</summary>
+        public string AeExactrac { get; set; } = "PROXY";
+        public string AeLuna { get; set; } = "LUNA3D";
 
         /// <summary>true si el ini existía; si no, quedan los valores por defecto.</summary>
         public bool Found { get; private set; }
@@ -66,6 +69,8 @@ namespace DicomExport.Core
                     case "ROOT_EXPORT_PATH": cfg.RootExportPath = val; break;
                     case "AE_LOCAL": cfg.AeLocal = val; break;
                     case "IP_LOCAL": cfg.IpLocal = val; break;
+                    case "AE_EXACTRAC": cfg.AeExactrac = val; break;
+                    case "AE_LUNA": cfg.AeLuna = val; break;
                     case "LOCK_TIMEOUT_SEG": if (int.TryParse(val, out n)) cfg.LockTimeoutSeg = n; break;
                 }
             }

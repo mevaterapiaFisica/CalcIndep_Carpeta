@@ -48,8 +48,9 @@ namespace CalcIndep_Carpeta
         {
             string texto = "";
             double distanciaChica = 20;
-            if (distanciaMaxima(plan.StructureSet.Image.UserOrigin, plan.Beams.First().IsocenterPosition) > 0.001 &&
-                distanciaMaxima(plan.StructureSet.Image.UserOrigin, plan.Beams.First().IsocenterPosition) < distanciaChica)
+            if (plan.StructureSet.Image.UserOrigin.Equals(new VVector(0, 0, 0))) return texto; // sin referencia cargada: ya avisa origen()
+            double d = distanciaMaxima(plan.StructureSet.Image.UserOrigin, plan.Beams.First().IsocenterPosition);
+            if (d > 0.01 && d < distanciaChica)
             {
                 texto += "\nEl isocentro está muy cerca de la referencia. Evaluar la posibilidad de planificar en referencia";
             }
@@ -75,6 +76,7 @@ namespace CalcIndep_Carpeta
         public static string merge(PlanSetup plan)
         {
             string texto = "";
+            if (plan.Beams.Any(c => c.ControlPoints.Count > 2)) return texto; // hay campos dinamicos: no se evalua (criterio de Proyecto Chequeos)
             var campos = plan.Beams.Where(c => c.MLCPlanType != MLCPlanType.VMAT && c.MLCPlanType != MLCPlanType.ArcDynamic && !c.IsSetupField && c.Wedges.Count() == 0 && c.Applicator == null).ToList();
             bool fusionables = false;
             for (int i = 0; i < campos.Count && !fusionables; i++)
@@ -222,43 +224,16 @@ namespace CalcIndep_Carpeta
 
         public static string doseRate(Beam campo)
         {
-            string texto = "";
-            
-            if (campo.EnergyModeDisplayName == "6X-SRS")
-            {
-                if (campo.DoseRate != 1000)
-                {
-                    texto += "\n" + campo.Id + ": el DoseRate no es el indicado";
-                }
-            }
-            else if (campo.MLCPlanType.Equals(MLCPlanType.VMAT))
-            {
-                if (campo.DoseRate != 600)
-                {
-                    texto += "\n" + campo.Id + ": el DoseRate no es el indicado";
-                }
-            }
+            // maximo del equipo en Equipos.csv; los equipos de 600 usan 400 en 3D (todo lo que no es VMAT, SRS ni IMRT dinamico)
+            double esperado;
+            if (campo.EnergyModeDisplayName == "6X-SRS") esperado = 1000;
+            else if (campo.MLCPlanType == MLCPlanType.VMAT) esperado = 600;
             else
             {
-                if (campo.DoseRate != 400)
-                {
-                    if (campo.TreatmentUnit.Id == "CRC_EQ1" && campo.DoseRate != 320)
-                    {
-                        texto += "\n" + campo.Id + ": el DoseRate no es el indicado";
-                    }
-                    else if (campo.TreatmentUnit.Id == "Varian-600C" && campo.DoseRate != 240)
-                    {
-                        texto += "\n" + campo.Id + ": el DoseRate no es el indicado";
-                    }
-                    else if (campo.TreatmentUnit.Id == "6oo C/D" && campo.DoseRate != 300)
-                    {
-                        texto += "\n" + campo.Id + ": el DoseRate no es el indicado";
-                    }
-                    else
-                        texto += "\n" + campo.Id + ": el DoseRate no es el indicado";
-                }
+                esperado = Equipo.seleccionarEquipo(campo.TreatmentUnit.Id).DoseRate;
+                if (esperado == 600 && campo.MLCPlanType != MLCPlanType.DoseDynamic) esperado = 400;
             }
-            return texto;
+            return campo.DoseRate != esperado ? "\n" + campo.Id + ": el DoseRate no es el indicado (" + campo.DoseRate + ", esperado " + esperado + ")" : "";
         }
 
         public static string UMporSubField(Beam campo)
@@ -268,7 +243,7 @@ namespace CalcIndep_Carpeta
             {
                 for (int i = 1; i < campo.ControlPoints.Count; i++)
                 {
-                    if (Math.Round(campo.ControlPoints[i].MetersetWeight - campo.ControlPoints[i - 1].MetersetWeight, 5) != 0 &&
+                    if (Math.Round(campo.ControlPoints[i].MetersetWeight - campo.ControlPoints[i - 1].MetersetWeight, 2) != 0 &&
                         Math.Round(campo.Meterset.Value * (campo.ControlPoints[i].MetersetWeight - campo.ControlPoints[i - 1].MetersetWeight), 0) < 10)
 
                     {
@@ -295,21 +270,39 @@ namespace CalcIndep_Carpeta
         public static string tamanoXenVMAT(Beam campo)
         {
             string texto = "";
-            if (campo.MLCPlanType == MLCPlanType.VMAT && (-campo.ControlPoints.First().JawPositions.X1 + campo.ControlPoints.First().JawPositions.X2) > 180)
+            if (campo.MLCPlanType == MLCPlanType.VMAT && (-campo.ControlPoints.First().JawPositions.X1 + campo.ControlPoints.First().JawPositions.X2) > 160)
             {
-                texto += "\n" + campo.Id + ": X es mayor a 18cm";
+                texto += "\n" + campo.Id + ": X es mayor a 16cm";
             }
             return texto;
         }
 
-        public static string isoEnVMAT(Beam campo, PlanSetup planCorrespondiente)
+        // Gantry en escala Varian (geometria fija, no depende de la norma del equipo): 90 = lado derecho del paciente, 270 = lado izquierdo
+        static double iecAVarian(double iec) { return iec <= 180 ? 180 - iec : 540 - iec; }
+
+        // VMAT con el iso a mas de 3cm de la referencia: solo avisa si el arco pasa por el lado del iso (un arco parcial que no cruza no avisa)
+        public static string isoEnArcos(Beam campo, PlanSetup plan)
         {
-            bool origen = planCorrespondiente.StructureSet.Image.UserOrigin.Equals(new VVector(0, 0, 0));
             string texto = "";
-            if (!origen && campo.MLCPlanType == MLCPlanType.VMAT && (Math.Abs(campo.IsocenterPosition.x - planCorrespondiente.StructureSet.Image.UserOrigin.x) >= 30.5))
-            {
-                texto += "\n" + campo.Id + ": el iso está desplazado más de 3cm lateralmente respecto de la referencia";
-            }
+            if (plan.StructureSet.Image.UserOrigin.Equals(new VVector(0, 0, 0)) || campo.MLCPlanType != MLCPlanType.VMAT) return texto;
+            double dx = campo.IsocenterPosition.x - plan.StructureSet.Image.UserOrigin.x;
+            var gantrys = campo.ControlPoints.Select(c => iecAVarian(c.GantryAngle)).ToList();
+            if (dx >= 30.5 && gantrys.Max() > 235)
+                texto += "\n" + campo.Id + ": el iso está desplazado más de 3cm lateralmente y el arco pasa por el lado del iso (gantry hasta " + Math.Round(gantrys.Max()) + "°). Evaluar un arco parcial";
+            else if (dx <= -30.5 && gantrys.Min() < 135)
+                texto += "\n" + campo.Id + ": el iso está desplazado más de 3cm lateralmente y el arco pasa por el lado del iso (gantry desde " + Math.Round(gantrys.Min()) + "°). Evaluar un arco parcial";
+            return texto;
+        }
+
+        // Campos fijos con el iso a mas de 5cm de la referencia: la incidencia debe quedar del lado contrario (lateralizar)
+        public static string camposQueRequierenLateralizar(Beam campo, PlanSetup plan)
+        {
+            string texto = "";
+            if (plan.StructureSet.Image.UserOrigin.Equals(new VVector(0, 0, 0)) || campo.Technique.Id == "ARC" || campo.MLCPlanType == MLCPlanType.VMAT) return texto;
+            double dx = campo.IsocenterPosition.x - plan.StructureSet.Image.UserOrigin.x;
+            double g = iecAVarian(campo.ControlPoints.First().GantryAngle);
+            if ((dx > 50 && g > 270) || (dx < -50 && g < 90))
+                texto += "\n" + campo.Id + ": el iso está a más de 5cm lateral de la referencia y el campo incide del lado del iso. Evaluar lateralizar";
             return texto;
         }
 
@@ -351,25 +344,34 @@ namespace CalcIndep_Carpeta
             return texto;
         }
 
+        static bool gantryEs(Beam b, double angulo) { return Math.Abs(b.ControlPoints.First().GantryAngle - angulo) < 0.5; }
+
         public static string tieneCamposSetUp(PlanSetup plan)
         {
             string texto = "";
-            bool hayCampoDeSetUp = false;
-            foreach (Beam campo in plan.Beams)
-            {
-                if (campo.IsSetupField)
-                {
-                    if (campo.ReferenceImage == null)
-                    {
-                        texto += "\nEl campo " + campo.Id + " no tiene imágen DRR";
+            var setup = plan.Beams.Where(b => b.IsSetupField).ToList();
+            if (setup.Count == 0) return "\nEl plan no tiene campos de Set Up";
+            foreach (Beam campo in setup)
+                if (campo.ReferenceImage == null || !campo.ReferenceImage.Id.Contains("DRR"))
+                    texto += "\nEl campo de Set Up " + campo.Id + " no tiene imagen DRR";
 
-                    }
-                    hayCampoDeSetUp = true;
-                }
-            }
-            if (!hayCampoDeSetUp)
+            string equipo = plan.Beams.First().TreatmentUnit.Id;
+            bool permitePosterior = equipo == "D-2300CD" || equipo == "Equipo3"; // Eq3 y Eq4 pueden tener campo de set up posterior
+            bool anterior = setup.Any(b => gantryEs(b, 0) || (permitePosterior && gantryEs(b, 180)));
+            bool lateral = setup.Any(b => gantryEs(b, 270) || gantryEs(b, 90));
+            if (!anterior || !lateral)
             {
-                texto += "\nEl plan no tiene campos de Set Up";
+                texto += "\nFalta el campo de Set Up " + (!anterior && !lateral ? "anterior y lateral" : !anterior ? "anterior" : "lateral");
+                return texto;
+            }
+            // lateral del lado del iso (a mas de 3cm de la referencia)
+            if (!plan.StructureSet.Image.UserOrigin.Equals(new VVector(0, 0, 0)))
+            {
+                double dx = plan.Beams.First().IsocenterPosition.x - plan.StructureSet.Image.UserOrigin.x;
+                if (dx < -30 && !setup.Any(b => permitePosterior ? gantryEs(b, 180) : gantryEs(b, 270)))
+                    texto += "\nEl iso está a más de 3cm a la derecha: el campo de Set Up lateral no es el correcto";
+                else if (dx > 30 && !setup.Any(b => gantryEs(b, 90)))
+                    texto += "\nEl iso está a más de 3cm a la izquierda: el campo de Set Up lateral no es el correcto";
             }
             return texto;
         }
@@ -451,7 +453,8 @@ namespace CalcIndep_Carpeta
                     texto += UMporSubField(campo);
                     texto += UMminimaParaCuna(campo);
                     texto += tamanoXenVMAT(campo);
-                    texto += isoEnVMAT(campo, plan);
+                    texto += isoEnArcos(campo, plan);
+                    texto += camposQueRequierenLateralizar(campo, plan);
                     texto += tamanoCampoMinimo(campo);
                     texto += campoConCunaFisica(campo);
                     texto += dynamicMLC(campo);
@@ -478,7 +481,7 @@ namespace CalcIndep_Carpeta
                 texto += hayTratamientoAprobado((PlanSetup)plan);
                 texto += advertenciaTiempoVMAT((PlanSetup)plan);
                 texto += orientacionArcos((PlanSetup)plan);
-                //texto += tieneCamposSetUp((PlanSetup)plan);
+                texto += tieneCamposSetUp((PlanSetup)plan);
             }
             else
             {
@@ -494,7 +497,7 @@ namespace CalcIndep_Carpeta
                     aux += planNoAprobado(etapa);
                     aux += advertenciaTiempoVMAT(etapa);
                     aux += orientacionArcos((PlanSetup)etapa);
-                    //aux += tieneCamposSetUp(etapa);
+                    aux += tieneCamposSetUp(etapa);
                     if (aux != "")
                     {
                         texto += "\n" + etapa.Id + ": " + aux + "\n";
@@ -519,88 +522,13 @@ namespace CalcIndep_Carpeta
         #region metodos auxiliares
         public static bool coincidenciaCamillas(string camilla, string equipo, PlanSetup plan)
         {
-            if (camilla.Contains("Unipanel") && equipo == "PBA_6EX_730")
+            if (equipo != "D-2300CD")
             {
-                return true;
+                string esperada = Equipo.seleccionarEquipo(equipo).Camilla;
+                return !string.IsNullOrEmpty(esperada) && camilla.Contains(esperada);
             }
-            else if (camilla.Contains("Unipanel") && equipo == "6EX Viamonte")
-            {
-                return true;
-            }
-            else if (camilla.Contains("Unipanel") && equipo == "CL21EX")
-            {
-                return true;
-            }
-            else if (camilla.Contains("Unipanel") && equipo == "CRC_EQ1")
-            {
-                return true;
-            }
-            else if (camilla.Contains("Unipanel") && equipo == "Varian-600C")
-            {
-                return true;
-            }
-            else if (camilla.Contains("Unipanel") && equipo == "600 C / D")     //Equipo 1 SJ
-            {
-                return true;
-            }
-            else if (camilla.Contains("Unipanel") && equipo == "Varian 21 EX")  //Equipo 2 SJ
-            {
-                return true;
-            }
-            else if (camilla.Contains("IGRT") && equipo == "Equipo1")
-            {
-                return true;
-            }
-            else if (camilla.Contains("IGRT") && equipo == "Equipo3")
-            {
-                return true;
-            }
-            else if (camilla.Contains("IGRT") && equipo == "Equipo 2 6EX")
-            {
-                return true;
-            }
-            else if (camilla.Contains("BrainLAB") && equipo == "D-2300CD")
-            {
-                if (esRadioCirugia(plan))
-                {
-                    if (camilla.Contains("H&N Extension"))
-                    {
-                        return true;
-                    }
-                    else
-                    {
-                        return false;
-                    }
-                }
-                else
-                {
-                    if (camilla.Contains("H&N Extension"))
-                    {
-                        return false;
-                    }
-                    else
-                    {
-                        return true;
-                    }
-                }
-            }
-            else if (camilla.Contains("BL_ICT") && equipo == "D-2300CD")
-            {
-                return true;
-            }
-            else if (camilla.Contains("QFix") && equipo == "EQ2_iX_827")
-            {
-                return true;
-            }
-            else if (camilla.Contains("Unipanel") && equipo == "QBA_600CD_523")
-            {
-                return true;
-            }
-            else
-            {
-                return false;
-            }
-
+            if (camilla.Contains("BrainLAB")) return esRadioCirugia(plan) == camilla.Contains("H&N Extension");
+            return camilla.Contains("ICT") && esRadioCirugia(plan); // BL_ICT
         }
 
         public static bool camposFusionables(Beam campo1, Beam campo2)
