@@ -6,17 +6,23 @@ namespace CalcIndep.Core
     // Textos y formatos del informe físico (antes repartidos en crearInforme y crearInformeSuma).
     public static class InformeFormato
     {
-        // Texto del tipo de tratamiento, pre-detectado por técnica (el usuario lo puede editar).
+        // Opciones del tipo de tratamiento (se elige de la lista) y la preseleccionada según la técnica.
+        // Textos de IMRT/VMAT/3DC/SRS/SBRT/IGRT: los de DatosPlanSuma.cs del programa original.
+        const string Rc = "de radiocirugía estereotáxica craneal (SRS)", Sbrt = "de radioterapia estereotáxica extracreaneal (SBRT)",
+            Igrt = "guiado por imágenes (IGRT)", Tbi = "de irradiación corporal total (TBI)";
+        public static readonly string[] Tipos = { "tridimensional conformado (3DC)", "de intensidad modulada (IMRT)", "de intensidad modulada (IMRT) en modalidad VMAT", "con haces de electrones", Rc, Sbrt, Igrt, Tbi };
         public static string TipoTratamiento(Tecnica t)
         {
             switch (t)
             {
-                case Tecnica.IMRT: return "de intensidad modulada (IMRT)";
-                case Tecnica.VMAT:
-                case Tecnica.RC_VMAT:
-                case Tecnica.SBRT_VMAT: return "de intensidad modulada (IMRT) en modalidad VMAT";
-                case Tecnica.Electrones: return "con haces de electrones";
-                default: return "tridimensional conformado (3DC)";
+                case Tecnica.IMRT: return Tipos[1];
+                case Tecnica.VMAT: return Tipos[2];
+                case Tecnica.Electrones: return Tipos[3];
+                case Tecnica.RC_HazSRS: case Tecnica.RC_VMAT: return Rc;
+                case Tecnica.SBRT_HazSRS: case Tecnica.SBRT_VMAT: return Sbrt;
+                case Tecnica.IGRT: return Igrt;
+                case Tecnica.TBI: return Tbi;
+                default: return Tipos[0];
             }
         }
 

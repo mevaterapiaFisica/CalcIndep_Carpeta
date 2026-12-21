@@ -73,7 +73,7 @@ prueba42: Estilo.cs (aspecto común: botones/campos/colores en código) aplicado
 prueba43: Dialogos.cs (Informar/Preguntar/Elegir con el aspecto común; ya no queda ningún MessageBox en el plugin) y Plantillas.cs (ComboBox, CheckBox, ListBox, DataGrid, TabControl con XamlReader.Parse en runtime, sin BAML). Probado solo con arnés mínimo fuera de Eclipse (carga y abre sin error); falta verlo en Eclipse. Sliders de Posicionamiento siguen con el aspecto por defecto.
 
 ## TAREAS PARA EL PRÓXIMO CHAT (2026-12-17)
-Estado: rama local `master`, NO `main` (push: `git push origin master`, solo si el usuario lo pide). Build vigente `Nuevo/Plugin/bin/prueba48` (solo 13_6; 15_6/18_2 sin recompilar desde prueba34). Todo probado en Eclipse 13.6 (sección A). Siguiente carpeta de build: prueba49.
+Estado: rama local `master`, NO `main` (push: `git push origin master`, solo si el usuario lo pide). Build vigente `Nuevo/Plugin/bin/prueba52` (solo 13_6; 15_6/18_2 sin recompilar desde prueba34). prueba43-48 probadas en Eclipse 13.6 (sección A); prueba49-52 SIN PROBAR en Eclipse (sección A2). Siguiente carpeta de build: prueba53.
 
 ### A. HECHO (2026-12-18): prueba43 a prueba48 probadas en Eclipse 13.6 por el usuario, incluida suma real. Sin pendientes de prueba en 13.6.
 Cambios desde prueba43 (commits dd5b4c5, 5b1a924, 5ac3b8a; build vigente `Nuevo/Plugin/bin/prueba48`, solo 13_6):
@@ -85,10 +85,15 @@ Cambios desde prueba43 (commits dd5b4c5, 5b1a924, 5ac3b8a; build vigente `Nuevo/
 - PPF: ángulos enteros solo desde el plugin (`crearPPF.RedondearAngulos`, apagado por defecto: crearPPF.cs lo comparte el programa en uso clínico).
 - Posicionamiento 3D: sin sliders; mouse (izq girar, der/rueda zoom), media resolución al arrastrar, muestra ms del último dibujo. Velo sobre la ventana principal mientras hay una secundaria abierta.
 
+### A2. HECHO (2026-12-21), SIN PROBAR en Eclipse: prueba49 a prueba52. Pedir al usuario el resultado.
+- prueba49: estructuras del DVH tildadas por defecto según regla (`Core/EstructurasInforme.cs`, con tests). NO: empieza con "z" o contiene opti, ring, !, and, sub, couch, acc, mip, avg. SÍ (si no cae en NO): contiene gtv/ctv/itv/prv/ptv o tipo DICOM ORGAN. Riesgo conocido: "and"/"sub"/"acc"/"ring" por subcadena excluyen nombres como Mandibula, Glandula, Spring; si molesta, pasar a palabra completa.
+- prueba50: `Insumos/PresetsIsodosis.txt` con RC y SBRT (120/100/80/50/25, se elige solo en técnicas RC/SBRT; el nombre "RC y SBRT" debe quedar exacto), Cabeza y Cuello, Canal Anal, Pelvis+Retro. Los presets nuevos se agregan solo en el .txt. OJO: el programa lee `PresetsIsodosis.txt` de la carpeta de red `\\ARIAMEVADB-SVR\va_data$\Calculo Independiente`, donde ya existe uno de OTRO formato (programa viejo: clave contenida en el ID del plan, máx. 8 niveles, hoy solo ejemplos comentados). NO se sobrescribió; el usuario decide si copia el nuevo.
+- prueba51-52: tipo de tratamiento del informe = lista desplegable no editable (`InformeFormato.Tipos`): 3DC, IMRT, VMAT, electrones, SRS, SBRT, IGRT, TBI. Textos de SRS/SBRT/IGRT tomados de `DatosPlanSuma.cs` del programa original; TBI nuevo ("de irradiación corporal total (TBI)", redacción mía, confirmar). Preselección: RC (haz SRS o VMAT) -> SRS; SBRT (haz SRS o VMAT) -> SBRT; IGRT -> IGRT; TBI -> TBI; VMAT -> VMAT; electrones; resto 3DC.
+
 ### B. Pendientes de formato: ninguno. (Opcional: ajustar opacidad del velo en `VentanaPrincipal.velo` si el usuario lo pide.)
 
 ### C. Funciones pendientes (pedir datos al usuario)
-- Informe: estructuras por defecto según técnica (preguntar cuáles); presets de isodosis por etapas (ej. canal anal 3 etapas; formato a definir); reducir tiempo (`SUPER` 2→1) si hace falta.
+- Informe: presets de isodosis por etapas (ej. canal anal 3 etapas; formato a definir); reducir tiempo (`SUPER` 2→1) si hace falta.
 - DICOM: confirmar que exportación desde ARIA funciona contra el daemon; Quilmes fuera.
 - Sitramed helper (plugin deja pedido en carpeta cola; helper Meva.Rt lo sube; Playwright requiere .NET 6+).
 - Viamonte (DicomID/RefToIso); tabla OAR SRS desde Golden Data; TSET (flujo propio con MATLAB, etapa posterior); IGRT seleccionable a mano.
@@ -103,7 +108,7 @@ Cambios desde prueba43 (commits dd5b4c5, 5b1a924, 5ac3b8a; build vigente `Nuevo/
 - Rotar el client secret de Google OAuth; endurecer credenciales. No commitear datos de pacientes ni `mapping_ids.csv`; no pegar CSV con HC/apellidos en chats.
 
 ### F. Notas de entorno
-- Build: desde `Nuevo/`: `dotnet build Plugin/Plugin.csproj -c Release -p:Platform=x64 -p:EclipseVersion=13_6 -o Plugin/bin/pruebaN` (siguiente: **prueba44**, carpeta nueva siempre). Tests: `dotnet run --project Core.Tests` (esperado: CI 601 campos, 0 distintos; "OK").
+- Build: desde `Nuevo/`: `dotnet build Plugin/Plugin.csproj -c Release -p:Platform=x64 -p:EclipseVersion=13_6 -o Plugin/bin/pruebaN` (siguiente: **prueba53**, carpeta nueva siempre; copiar también `Insumos/PresetsIsodosis.txt` a la carpeta de build). Tests: `dotnet run --project Core.Tests` (esperado: CI 601 campos, 0 distintos; "OK").
 - Arnés WPF fuera de Eclipse: compilar con Windows `powershell.exe -STA` y `Add-Type -ReferencedAssemblies PresentationFramework,PresentationCore,WindowsBase,System.Xaml,System.Core,System.Xml` (el scratchpad anterior ya no existe).
 - Artefacto de diseño: https://claude.ai/artifact/6nDtKD58HVctkDNKBAqtaB (privado).
 - Commits con `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.

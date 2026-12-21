@@ -30,7 +30,7 @@ namespace CalcIndep.Plugin
         readonly PlanSetup primero;
         readonly TextBox txtDosis = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
         readonly TextBox txtFracciones = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
-        readonly TextBox txtTipo = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
+        readonly ComboBox cbTipo = new ComboBox { Margin = new Thickness(0, 2, 0, 8), ItemsSource = InformeFormato.Tipos };
         readonly ComboBox cbCentro = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
         readonly TextBox txtNiveles = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
         readonly ListBox lstEstructuras = new ListBox { Height = 200, SelectionMode = SelectionMode.Multiple };
@@ -62,9 +62,9 @@ namespace CalcIndep.Plugin
                 : new List<string>();
 
             var panel = new StackPanel { Margin = new Thickness(12) };
-            panel.Children.Add(new TextBlock { Text = "Tipo de tratamiento (detectado, editable):" });
-            txtTipo.Text = InformeFormato.TipoTratamiento(tecnica);
-            panel.Children.Add(txtTipo);
+            panel.Children.Add(new TextBlock { Text = "Tipo de tratamiento (detectado, se puede cambiar):" });
+            cbTipo.SelectedItem = InformeFormato.TipoTratamiento(tecnica);
+            panel.Children.Add(cbTipo);
             panel.Children.Add(new TextBlock { Text = "Dosis total de prescripción [cGy] y fracciones" + (etapas.Count > 1 ? " (suma de los " + etapas.Count + " planes, editable):" : " (editable):") });
             txtDosis.Text = etapas.Sum(x => x.TotalPrescribedDose.Dose).ToString("0.##");
             txtFracciones.Text = etapas.Sum(x => CalcIndep_Carpeta.EsapiCompat.GetNumberOfFractions(x)).ToString();
@@ -202,7 +202,7 @@ namespace CalcIndep.Plugin
             var p1 = new Paragraph { Style = "Texto" };
             p1.AddText("El paciente ");
             p1.AddFormattedText(paciente.LastName + ", " + paciente.FirstName + " HC: " + paciente.Id, TextFormat.Bold);
-            p1.AddText(" realizó tratamiento radiante " + txtTipo.Text + " con una dosis de prescripción de " + prescripta.ToString("0.##") + "cGy en " + txtFracciones.Text
+            p1.AddText(" realizó tratamiento radiante " + cbTipo.SelectedItem + " con una dosis de prescripción de " + prescripta.ToString("0.##") + "cGy en " + txtFracciones.Text
                 + " fracciones. En el presente informe se adjunta corte axial en isocentro de la lesión y planificación del tratamiento (Figura 1). Las curvas representan niveles de dosis en Gy, indicados con diferentes colores.");
             sec.Add(p1);
 
