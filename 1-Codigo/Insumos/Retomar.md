@@ -1,4 +1,4 @@
-# Retomar el trabajo (estado al 2026-12-17)
+# Retomar el trabajo (estado al 2026-12-18)
 
 **Tareas para arrancar en un chat nuevo: ver sección "TAREAS PARA EL PRÓXIMO CHAT" al final.** (Las secciones intermedias "Fase 5" y la tabla de módulos son históricas; lo vigente es prueba43 + esa lista. En la tabla, el CI ya NO imprime ni pregunta "¿Imprimir?"; Posicionamiento y Capturas extra son tareas separadas.)
 
@@ -73,21 +73,19 @@ prueba42: Estilo.cs (aspecto común: botones/campos/colores en código) aplicado
 prueba43: Dialogos.cs (Informar/Preguntar/Elegir con el aspecto común; ya no queda ningún MessageBox en el plugin) y Plantillas.cs (ComboBox, CheckBox, ListBox, DataGrid, TabControl con XamlReader.Parse en runtime, sin BAML). Probado solo con arnés mínimo fuera de Eclipse (carga y abre sin error); falta verlo en Eclipse. Sliders de Posicionamiento siguen con el aspecto por defecto.
 
 ## TAREAS PARA EL PRÓXIMO CHAT (2026-12-17)
-Estado: HEAD b6411d2 en `master` (la rama local es `master`, NO `main`; push: `git push origin master`, solo si el usuario lo pide). Build vigente `Nuevo/Plugin/bin/prueba43` (solo 13_6; 15_6/18_2 sin recompilar desde prueba34). NADA de prueba36-43 se probó en Eclipse todavía.
+Estado: rama local `master`, NO `main` (push: `git push origin master`, solo si el usuario lo pide). Build vigente `Nuevo/Plugin/bin/prueba48` (solo 13_6; 15_6/18_2 sin recompilar desde prueba34). Todo probado en Eclipse 13.6 (sección A). Siguiente carpeta de build: prueba49.
 
-### A. Primero: pedir al usuario el resultado de probar prueba43 en Eclipse 13.6 (copiar carpeta COMPLETA)
-Checklist a pedirle (capturas/logs):
-1. Carga de DLLs: abre sin error (EvilDICOM 3 + Microsoft.Extensions 8 desde la carpeta del plugin; `Script.cs` AssemblyResolve). Es el mayor riesgo.
-2. DICOM: poner `DicomExport_config.ini` JUNTO a la DLL del plugin (plantilla `Insumos/DicomExport_config.ini`, `VMSFD_PATH` correcto). El log de exportación debe mostrar `Config: <ruta>` y `Equipo local: AE (IP)`. Si aún cae al modo viejo, ver el aviso del panel de detalle con la ruta buscada. AE/IP de la PC deben estar registrados en el daemon y DBDicom; `config.local.ini` en `%LOCALAPPDATA%\DicomExtract\`.
-3. Estilo: franja del flujo en ventanas secundarias, posición a la derecha de la principal, diálogos nuevos (`Dialogos`), plantillas (ComboBox, CheckBox, ListBox, DataGrid del CI con colores de sesgo, TabControl del editor de orden en suma).
-4. Flujo: DRR automática tras confirmar orden; Posicionamiento 3D y Capturas extra por separado; corrimientos directo a RefToIso; DICOM mueve sin preguntar; CI genera PDF + `_CI.txt` sin imprimir; avisos en panel de detalle (caja ámbar).
-5. Suma real (PlanSum): ventana, editor de orden por plan, DICOM por subcarpeta por plan.
-Arreglar lo que falle ANTES de agregar funciones.
+### A. HECHO (2026-12-18): prueba43 a prueba48 probadas en Eclipse 13.6 por el usuario, incluida suma real. Sin pendientes de prueba en 13.6.
+Cambios desde prueba43 (commits dd5b4c5, 5b1a924, 5ac3b8a; build vigente `Nuevo/Plugin/bin/prueba48`, solo 13_6):
+- Chequeos con observaciones: check obligatorio "Evalué las observaciones" antes de aceptar el flujo.
+- Lista ordenada por secuencia: automáticas libres, Orden de campos, PPF/DRR (dependen del orden), obligatorias a mano, opcionales, no aplica. Tras cada tarea las automáticas siguen solas y el foco pasa a la próxima tarea obligatoria.
+- Capturas extra y Posicionamiento 3D arrancan deshabilitadas (Agregar); Posicionamiento es obligatorio solo en electrones o Static3D de mama (PTV_WB_Eval / PTV_CW_Eval).
+- DICOM DicomRT: solo RP + RI (DRR de campos de setup, filtrados por RTImageLabel en el C-FIND; fallback a la serie entera); sin CT/RD/RS. Exportación ARIA sin ventana: log y barra en el panel de detalle.
+- Informe: sagital/coronal recortadas al ancho del body y a igual altura (ancho repartido por proporción).
+- PPF: ángulos enteros solo desde el plugin (`crearPPF.RedondearAngulos`, apagado por defecto: crearPPF.cs lo comparte el programa en uso clínico).
+- Posicionamiento 3D: sin sliders; mouse (izq girar, der/rueda zoom), media resolución al arrastrar, muestra ms del último dibujo. Velo sobre la ventana principal mientras hay una secundaria abierta.
 
-### B. Pendientes de formato (bajo riesgo)
-- Sliders de Posicionamiento 3D con el aspecto por defecto: plantilla propia en `Plantillas.cs`.
-- Opcional: atenuar la ventana principal detrás de las secundarias (decidir con el usuario).
-- Verificar visualmente en Eclipse todo lo de A.3 y ajustar.
+### B. Pendientes de formato: ninguno. (Opcional: ajustar opacidad del velo en `VentanaPrincipal.velo` si el usuario lo pide.)
 
 ### C. Funciones pendientes (pedir datos al usuario)
 - Informe: estructuras por defecto según técnica (preguntar cuáles); presets de isodosis por etapas (ej. canal anal 3 etapas; formato a definir); reducir tiempo (`SUPER` 2→1) si hace falta.

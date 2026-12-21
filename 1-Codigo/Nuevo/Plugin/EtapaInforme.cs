@@ -82,7 +82,7 @@ namespace CalcIndep.Plugin
             panel.Children.Add(new TextBlock { Text = "Estructuras del DVH:" });
             estructuras = primero.StructureSet.Structures.Where(s => s.DicomType != "SUPPORT" && !s.IsEmpty).ToList();
             lstEstructuras.ItemsSource = estructuras.Select(s => s.Id).ToList();
-            foreach (var i in estructuras.Select((s, k) => new { s, k }).Where(x => x.s.DicomType == "PTV" || x.s.DicomType == "ORGAN")) lstEstructuras.SelectedItems.Add(lstEstructuras.Items[i.k]);
+            foreach (var i in estructuras.Select((s, k) => new { s, k }).Where(x => EstructurasInforme.PorDefecto(x.s.Id, x.s.DicomType))) lstEstructuras.SelectedItems.Add(lstEstructuras.Items[i.k]);
             panel.Children.Add(lstEstructuras);
 
             panel.Children.Add(new TextBlock { Text = "Centrar las imágenes en (volumen):", Margin = new Thickness(0, 8, 0, 0) });
@@ -92,7 +92,10 @@ namespace CalcIndep.Plugin
             // presets de isodosis (PresetsIsodosis.txt): se elige uno de la lista; el primero es el de siempre
             var presets = new List<KeyValuePair<string, double[]>> { new KeyValuePair<string, double[]>("Por defecto", ImagenesPlan.PorcentajesDefecto) };
             presets.AddRange(ImagenesPlan.Presets());
-            var cbPreset = new ComboBox { Margin = new Thickness(0, 2, 0, 4), ItemsSource = presets.Select(x => x.Key + ":  " + string.Join(" / ", x.Value) + " %").ToList(), SelectedIndex = 0 };
+            // RC y SBRT: arranca con el preset "RC y SBRT" si está en el archivo; el resto, "Por defecto"
+            bool rcSbrt = tecnica == Tecnica.RC_HazSRS || tecnica == Tecnica.RC_VMAT || tecnica == Tecnica.SBRT_HazSRS || tecnica == Tecnica.SBRT_VMAT;
+            int inicial = rcSbrt ? Math.Max(0, presets.FindIndex(x => x.Key == "RC y SBRT")) : 0;
+            var cbPreset = new ComboBox { Margin = new Thickness(0, 2, 0, 4), ItemsSource = presets.Select(x => x.Key + ":  " + string.Join(" / ", x.Value) + " %").ToList(), SelectedIndex = inicial };
             panel.Children.Add(new TextBlock { Text = "Preset de isodosis (% de la prescripción):", Margin = new Thickness(0, 8, 0, 0) });
             panel.Children.Add(cbPreset);
             panel.Children.Add(new TextBlock { Text = "Curvas de isodosis [cGy] (separadas por coma, editables):", TextWrapping = TextWrapping.Wrap });

@@ -2,6 +2,9 @@
 # Formato, una línea por preset:   nombre ; porcentajes de la prescripción separados por coma
 # En el informe se elige el preset de una lista (aparece con el nombre que se escriba acá). Máximo 12 niveles.
 # Las líneas que empiezan con # son comentarios.
+# "RC y SBRT" se elige solo cuando la técnica es RC o SBRT (el nombre debe quedar exactamente así).
 #
-CyC ; 107, 100, 95, 90, 85, 80, 78, 74, 50, 25
-Anal ; 107, 100, 95, 90, 85, 64, 61
+RC y SBRT ; 120, 100, 80, 50, 25
+Cabeza y Cuello ; 107, 100, 95, 90, 85, 80, 78, 74, 50, 25
+Canal Anal ; 107, 100, 95, 92, 90, 85, 77, 65, 50, 25
+Pelvis+Retro ; 107, 100, 95, 92, 87, 50, 25

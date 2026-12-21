@@ -33,6 +33,11 @@ static class Program
         Esperar(DetectorTecnica.Detectar(Plan("Varian 21 EX", mlc: "VMAT", dosis: 700)) == Tecnica.SBRT_VMAT, "SBRT VMAT SJ2");
         Esperar(DetectorTecnica.Detectar(new PlanInfo()) == Tecnica.Indefinida, "sin campos");
 
+        // estructuras del informe por defecto
+        Esperar(EstructurasInforme.PorDefecto("PTV_6000", "PTV") && EstructurasInforme.PorDefecto("ptv alto", "") && EstructurasInforme.PorDefecto("Medula", "ORGAN") && EstructurasInforme.PorDefecto("PRV_Medula", "AVOIDANCE"), "estructuras: si");
+        Esperar(!EstructurasInforme.PorDefecto("zPTV", "PTV") && !EstructurasInforme.PorDefecto("PTV_opti", "PTV") && !EstructurasInforme.PorDefecto("Ring_5000", "ORGAN") && !EstructurasInforme.PorDefecto("!Hígado", "ORGAN") && !EstructurasInforme.PorDefecto("Higado AND PTV", "ORGAN") && !EstructurasInforme.PorDefecto("Couch", "ORGAN") && !EstructurasInforme.PorDefecto("CT_MIP", "ORGAN"), "estructuras: no");
+        Esperar(!EstructurasInforme.PorDefecto("Mama aux", "") && !EstructurasInforme.PorDefecto("Piel", "SUPPORT"), "estructuras: otras no");
+
         // flujo
         var f = Flujo.Proponer(Tecnica.Static3DC, Equipos.Buscar("Equipo 2 6EX"), EstadoPlan.PlanningApproved, false);
         Esperar(f.Single(e => e.Etapa == Etapa.Dicom).Modo == Modo.Auto, "Dicom auto en equipo DicomRT");
