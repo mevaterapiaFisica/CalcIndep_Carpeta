@@ -378,6 +378,14 @@ namespace CalcIndep_Carpeta
 
         // ---- portados de Proyecto Chequeos (2026-12) ----
 
+        // TBI: "TBI" en el ID del plan o campos con mordazas 40x40
+        static bool esTBI(PlanSetup plan)
+        {
+            if (plan.Id.ToUpper().Contains("TBI")) return true;
+            return plan.Beams.Any(b => !b.IsSetupField && b.ControlPoints.First().JawPositions.X1 == -200 && b.ControlPoints.First().JawPositions.X2 == 200
+                && b.ControlPoints.First().JawPositions.Y1 == -200 && b.ControlPoints.First().JawPositions.Y2 == 200);
+        }
+
         // Tabla de tolerancia: todos los campos con la misma tabla y coherente con la tecnica que se puede deducir del plan.
         // (La tecnica exacta -IGRT/RC/SBRT/pediatrico/camilla especial- no se conoce aca: T1, T_IGRT y T_CamEspecial se aceptan en fotones;
         //  T_IGRT se exige con haz SRS.)
@@ -393,7 +401,7 @@ namespace CalcIndep_Carpeta
             string energia = tratamiento.First().EnergyModeDisplayName ?? "";
             string[] esperadas;
             if (energia.Contains("E")) esperadas = new[] { "T_Elec" };
-            else if (plan.Id.ToUpper().Contains("TBI")) esperadas = new[] { "T_TBI" };
+            else if (esTBI(plan)) esperadas = new[] { "T_TBI" };
             else if (energia == "6X-SRS") esperadas = new[] { "T_IGRT" };
             else esperadas = new[] { "T1", "T_IGRT", "T_CamEspecial" };
             return esperadas.Contains(tabla) ? "" : "\nLa tabla de tolerancia (" + tabla + ") no parece la indicada (esperada: " + string.Join(" o ", esperadas) + ")";
@@ -410,7 +418,7 @@ namespace CalcIndep_Carpeta
         public static string calculoCada1gradoTBI(PlanSetup plan)
         {
             string texto = "";
-            if (!plan.Id.ToUpper().Contains("TBI")) return texto;
+            if (!esTBI(plan)) return texto;
             foreach (Beam campo in plan.Beams.Where(b => !b.IsSetupField && b.Technique.Id == "ARC"))
             {
                 var log = campo.CalculationLogs.FirstOrDefault(l => l.Category == "Dose");
