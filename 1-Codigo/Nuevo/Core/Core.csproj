@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="CIDatos.txt" LogicalName="CIDatos.txt" />
+    <EmbeddedResource Include="CIElectronesDatos.txt" LogicalName="CIElectronesDatos.txt" />
   </ItemGroup>
 </Project>

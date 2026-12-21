@@ -113,3 +113,11 @@ Cambios desde prueba43 (commits dd5b4c5, 5b1a924, 5ac3b8a; build vigente `Nuevo/
 - Arnés WPF fuera de Eclipse: compilar con Windows `powershell.exe -STA` y `Add-Type -ReferencedAssemblies PresentationFramework,PresentationCore,WindowsBase,System.Xaml,System.Core,System.Xml` (el scratchpad anterior ya no existe).
 - Artefacto de diseño: https://claude.ai/artifact/6nDtKD58HVctkDNKBAqtaB (privado).
 - Commits con `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+
+### G. prueba57 (2026-12-21, SIN PROBAR en Eclipse): CI de electrones propio
+- `Core/CIElectrones.cs` (port del bloque de electrones de `UMindep_PPF_Patmove_v11.m`, F. Lisa) + `Core/CIElectronesDatos.txt` (export de `data_electrones2023.mat` con MATLAB R2020a; solo Varian_Trilogy + tabla de oblicuidad). Test `Core.Tests/CiElectrones.cs` contra MATLAB (8 casos, tol 0.2 %); referencia generada con una copia del .m.
+- `Plugin/EtapaCIElectrones.cs`: tarea CI guiada en electrones para Equipo 3, Equipo 4 y Medrano (Eq3/Medrano usan datos del Eq4, leyenda roja en ventana y PDF; cargar sus tablas despues). Otros equipos siguen Manual (MATLAB).
+- ESAPI no expone el contorno del bloque (Block no tiene Outline en 13.6/15.6/18.2): se exporta SOLO el RP desde ARIA (`ExportarAria.Exportar(..., soloRP: true)`), se lee `BlockSequence` (300A00F4/F8/0106) y se borra el temporal. Requiere DicomExport_config.ini.
+- WED, SSD y dosis salen del punto de referencia (`FieldReferencePoint`); densidad = estimacion por HU del CT en el punto (curva aproximada, editable); theta (oblicuidad) = 0 por defecto, editable.
+- Diferencias con el .m: interpolacion del COF entre SSD 100 y 110 corregida (el .m pondera al reves); aplicador A06 sin datos (el .m tampoco: PDD y coeficientes vacios en Trilogy); Eq1 sin mapeo.
+- Pendiente: probar en Eclipse (lectura de BlockData, EffectiveDepth en electrones, signo/rotacion del punto), calcular theta desde el BODY, cargar tablas de Eq3 y Medrano.

@@ -26,7 +26,7 @@ namespace CalcIndep.Plugin
         public static bool Disponible { get { return File.Exists(IniPath); } }
 
         // Devuelve la carpeta temporal (el llamador la borra) o null si falló o se canceló.
-        public static string Exportar(Patient paciente, PlanSetup plan, Window owner)
+        public static string Exportar(Patient paciente, PlanSetup plan, Window owner, bool soloRP = false)
         {
             // ESAPI solo en el hilo de UI: los UIDs se leen acá, la red corre en otro hilo
             string rp = plan.UID, pid = paciente.Id;
@@ -39,7 +39,7 @@ namespace CalcIndep.Plugin
             var cfg = NetworkConfig.Load(IniPath);
             string temp = Path.Combine(Path.GetTempPath(), "CalcIndepDicom_" + Guid.NewGuid().ToString("N"));
             var destinos = new ExportDestinos { RP = Path.Combine(temp, "RP"), RI = Path.Combine(temp, "RI") };
-            var opciones = new ExportOptions { RP = true, RI = true };   // DicomRT: solo RP + DRR; sin CT, RD ni RS
+            var opciones = new ExportOptions { RP = true, RI = !soloRP };   // DicomRT: solo RP + DRR; sin CT, RD ni RS
 
             // sin ventana: el log y el progreso van al panel de detalle de la tarea; la UI sigue viva mientras corre el C-MOVE
             var vp = owner as VentanaPrincipal;
@@ -53,9 +53,10 @@ namespace CalcIndep.Plugin
                 escribir("Config: " + IniPath);
                 escribir("Equipo local: " + cfg.AeLocal + " (" + cfg.IpLocal + ")" + (cfg.LocalFound ? " · config.local.ini" : " · sin config.local.ini, valores del ini compartido"));
                 escribir("Buscando las imágenes de referencia del plan...");
-                var series = new DicomBuscador(cfg).BuscarSeriesRI(pid, study);
+                var series = soloRP ? new System.Collections.Generic.List<SerieRI>() : new DicomBuscador(cfg).BuscarSeriesRI(pid, study);
                 var serie = SerieRI.Elegir(series, rp, 0, null, false);
-                if (serie == null) escribir("[WARN] no se encontró serie de RT Images para este plan");
+                if (soloRP) { }
+                else if (serie == null) escribir("[WARN] no se encontró serie de RT Images para este plan");
                 else
                 {
                     // solo los DRR de los campos de setup ("<campo>-DRR"); si el daemon no devuelve etiquetas o no coincide ninguna, se trae la serie entera

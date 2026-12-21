@@ -92,6 +92,32 @@ namespace CalcIndep.Core
             return C;
         }
 
+        // Punto (mm) respecto al iso, corregido por la posición del paciente en la TC y rotado a coordenadas del haz
+        // (x lateral, y profundidad, z longitudinal). Lo usan también los electrones.
+        public static void PuntoEnHaz(string orientacion, double[] iso, double[] refPos, double gantry, double colimador, double camilla, out double xc, out double yc, out double zc)
+        {
+            xc = refPos[0] - iso[0]; yc = refPos[1] - iso[1]; zc = refPos[2] - iso[2];
+            double sx = 1, sy = 1, sz = 1;
+            switch (orientacion)
+            {
+                case "HeadFirstProne": sx = -1; sy = -1; sz = 1; break;
+                case "FeetFirstSupine": sx = 1; sy = -1; sz = -1; break;
+                case "FeetFirstProne": sx = 1; sy = -1; sz = -1; break;
+            }
+            xc *= sx; yc *= sy; zc *= sz;
+
+            double ag = Math.PI / 180 * gantry, ac = Math.PI / 180 * colimador, am = Math.PI / 180 * camilla;
+            var rCam = new double[,] { { Math.Cos(am), 0, -Math.Sin(am) }, { 0, 1, 0 }, { Math.Sin(am), 0, Math.Cos(am) } };
+            var rGtry = new double[,] { { Math.Cos(ag), Math.Sin(ag), 0 }, { -Math.Sin(ag), Math.Cos(ag), 0 }, { 0, 0, 1 } };
+            var rColl = new double[,] { { Math.Cos(ac), 0, Math.Sin(ac) }, { 0, 1, 0 }, { -Math.Sin(ac), 0, Math.Cos(ac) } };
+            var R = Producto(Producto(rColl, rGtry), rCam);
+            var v = new[] { xc, yc, zc };
+            var c = new double[3];
+            for (int i = 0; i < 3; i++)
+                for (int k = 0; k < 3; k++) c[i] += R[i, k] * v[k];
+            xc = c[0]; yc = c[1]; zc = c[2];
+        }
+
         // Devuelve las UM independientes y la posición (x, z) del punto en el sistema del haz (la usa el dibujo del campo).
         public static double Calcular(CIFotonesEntrada e, out double xCalc, out double zCalc)
         {
@@ -113,27 +139,8 @@ namespace CalcIndep.Core
             Tablas t;
             if (!porEnergia.TryGetValue(e.Energia, out t)) throw new NotSupportedException("Energía sin tablas de CI (SRS no lleva CI): " + e.Energia);
 
-            // Coordenadas del punto respecto al iso, corregidas por la posición del paciente en la TC
-            double xc = e.RefPos[0] - e.Iso[0], yc = e.RefPos[1] - e.Iso[1], zc = e.RefPos[2] - e.Iso[2];
-            double sx = 1, sy = 1, sz = 1;
-            switch (e.Orientacion)
-            {
-                case "HeadFirstProne": sx = -1; sy = -1; sz = 1; break;
-                case "FeetFirstSupine": sx = 1; sy = -1; sz = -1; break;
-                case "FeetFirstProne": sx = 1; sy = -1; sz = -1; break;
-            }
-            xc *= sx; yc *= sy; zc *= sz;
-
-            double ag = Math.PI / 180 * e.Gantry, ac = Math.PI / 180 * e.Colimador, am = Math.PI / 180 * e.Camilla;
-            var rCam = new double[,] { { Math.Cos(am), 0, -Math.Sin(am) }, { 0, 1, 0 }, { Math.Sin(am), 0, Math.Cos(am) } };
-            var rGtry = new double[,] { { Math.Cos(ag), Math.Sin(ag), 0 }, { -Math.Sin(ag), Math.Cos(ag), 0 }, { 0, 0, 1 } };
-            var rColl = new double[,] { { Math.Cos(ac), 0, Math.Sin(ac) }, { 0, 1, 0 }, { -Math.Sin(ac), 0, Math.Cos(ac) } };
-            var R = Producto(Producto(rColl, rGtry), rCam);
-            var v = new[] { xc, yc, zc };
-            var c = new double[3];
-            for (int i = 0; i < 3; i++)
-                for (int k = 0; k < 3; k++) c[i] += R[i, k] * v[k];
-            xc = c[0]; yc = c[1]; zc = c[2];
+            double xc, yc, zc;
+            PuntoEnHaz(e.Orientacion, e.Iso, e.RefPos, e.Gantry, e.Colimador, e.Camilla, out xc, out yc, out zc);
             xCalc = xc; zCalc = zc;
 
             double X1 = -Math.Ceiling(e.JX1), X2 = Math.Ceiling(e.JX2), Y1 = -Math.Ceiling(e.JY1), Y2 = Math.Ceiling(e.JY2);

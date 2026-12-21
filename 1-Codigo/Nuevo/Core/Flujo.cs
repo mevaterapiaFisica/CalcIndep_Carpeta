@@ -21,8 +21,10 @@ namespace CalcIndep.Core
             bool sbrt = t == Tecnica.SBRT_HazSRS || t == Tecnica.SBRT_VMAT;
 
             Add(l, Etapa.Chequeos, Modo.Auto);
-            Add(l, Etapa.CalculoIndep, t == Tecnica.Static3DC ? Modo.Guiado : t == Tecnica.Electrones ? Modo.Manual : Modo.NoAplica,
-                t == Tecnica.Electrones ? "MATLAB, informe jpg" : "");
+            // electrones: CI propio con las tablas del Equipo 4 (Eq3 y Medrano mapeados a él hasta cargar las suyas); el resto sigue en MATLAB
+            bool ciElectrones = eq != null && (eq.Id == "D-2300CD" || eq.Id == "Equipo3" || eq.Id == "CL21EX");
+            Add(l, Etapa.CalculoIndep, t == Tecnica.Static3DC ? Modo.Guiado : t == Tecnica.Electrones ? (ciElectrones ? Modo.Guiado : Modo.Manual) : Modo.NoAplica,
+                t == Tecnica.Electrones && !ciElectrones ? "MATLAB, informe jpg" : "");
             Add(l, Etapa.Dicom, eq != null && eq.DicomRT ? Modo.Auto : Modo.NoAplica);
             Add(l, Etapa.Exactrac, eq != null && eq.Exactrac && (rc || sbrt) ? Modo.Auto : Modo.NoAplica, "CT + RS + RP");
             Add(l, Etapa.Luna, luna && eq != null && eq.Luna ? Modo.Guiado : Modo.NoAplica, "opcional; RS + RP");

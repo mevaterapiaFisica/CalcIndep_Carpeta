@@ -82,6 +82,7 @@ static class Program
         Esperar(InformeFormato.Tamano(-50, 60) == "11 (5/6)" || InformeFormato.Tamano(-50, 60).StartsWith("11"), "tamaño de campo: " + InformeFormato.Tamano(-50, 60));
         Esperar(InformeFormato.Gantry(180, 180) == "180" && InformeFormato.Gantry(181, 179) == "181->179", "gantry fijo o arco");
         CiRegresion.Correr(Esperar);
+        CiElectrones.Correr(Esperar);
 
         Console.WriteLine(fallas == 0 ? "OK" : fallas + " fallas");
         return fallas;
