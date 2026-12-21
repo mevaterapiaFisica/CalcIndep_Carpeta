@@ -376,6 +376,81 @@ namespace CalcIndep_Carpeta
             return texto;
         }
 
+        // ---- portados de Proyecto Chequeos (2026-12) ----
+
+        // Tabla de tolerancia: todos los campos con la misma tabla y coherente con la tecnica que se puede deducir del plan.
+        // (La tecnica exacta -IGRT/RC/SBRT/pediatrico/camilla especial- no se conoce aca: T1, T_IGRT y T_CamEspecial se aceptan en fotones;
+        //  T_IGRT se exige con haz SRS.)
+        public static string tablaTolerancia(PlanSetup plan)
+        {
+            var campos = plan.Beams.ToList();
+            var tablas = campos.Select(b => b.ToleranceTableLabel ?? "").Distinct().ToList();
+            if (tablas.Any(string.IsNullOrEmpty)) return "\nHay campos sin tabla de tolerancia";
+            if (tablas.Count > 1) return "\nLos campos tienen distintas tablas de tolerancia (" + string.Join(", ", tablas) + ")";
+            string tabla = tablas[0];
+            var tratamiento = campos.Where(b => !b.IsSetupField).ToList();
+            if (tratamiento.Count == 0) return "";
+            string energia = tratamiento.First().EnergyModeDisplayName ?? "";
+            string[] esperadas;
+            if (energia.Contains("E")) esperadas = new[] { "T_Elec" };
+            else if (plan.Id.ToUpper().Contains("TBI")) esperadas = new[] { "T_TBI" };
+            else if (energia == "6X-SRS") esperadas = new[] { "T_IGRT" };
+            else esperadas = new[] { "T1", "T_IGRT", "T_CamEspecial" };
+            return esperadas.Contains(tabla) ? "" : "\nLa tabla de tolerancia (" + tabla + ") no parece la indicada (esperada: " + string.Join(" o ", esperadas) + ")";
+        }
+
+        public static string normalizacionDelPlan(PlanSetup plan)
+        {
+            double n = plan.PlanNormalizationValue;
+            if (double.IsNaN(n) || (n >= 95 && n <= 105)) return "";
+            return "\nLa normalización del plan es " + Math.Round(n, 1) + "% (fuera de 95-105%)";
+        }
+
+        // En TBI los arcos se calculan cada 1 grado
+        public static string calculoCada1gradoTBI(PlanSetup plan)
+        {
+            string texto = "";
+            if (!plan.Id.ToUpper().Contains("TBI")) return texto;
+            foreach (Beam campo in plan.Beams.Where(b => !b.IsSetupField && b.Technique.Id == "ARC"))
+            {
+                var log = campo.CalculationLogs.FirstOrDefault(l => l.Category == "Dose");
+                if (log == null) texto += "\n" + campo.Id + ": no hay log de cálculo de dosis para verificar el intervalo de ángulo";
+                else if (!log.MessageLines.Any(l => l.Contains("with maximum angle interval of 1.00 degrees")))
+                    texto += "\n" + campo.Id + ": el cálculo no es cada 1 grado";
+            }
+            return texto;
+        }
+
+        // Si hay estructura Bolus, todos los campos de tratamiento deben tener el bolus asignado
+        public static string bolusLinkeado(PlanSetup plan)
+        {
+            if (!plan.StructureSet.Structures.Any(s => (s.Name ?? "").IndexOf("Bolus", StringComparison.OrdinalIgnoreCase) >= 0)) return "";
+            var sin = plan.Beams.Where(b => !b.IsSetupField && b.Boluses.Count() == 0).Select(b => b.Id).ToList();
+            return sin.Count == 0 ? "" : "\nHay estructura Bolus pero no está asignado en: " + string.Join(", ", sin);
+        }
+
+        // Exactrac (Equipo4) no admite CT de 400 cortes o mas
+        public static string masDe400Cortes(PlanSetup plan)
+        {
+            if (plan.Beams.First().TreatmentUnit.Id != "D-2300CD") return "";
+            int cortes = plan.StructureSet.Image.Series.Images.Count() - 1;
+            return cortes >= 400 ? "\nLa CT tiene " + (cortes + 1) + " cortes (Exactrac no admite 400 o más)" : "";
+        }
+
+        public static string referenciaPrimaria(PlanSetup plan)
+        {
+            string texto = "";
+            var punto = plan.PrimaryReferencePoint;
+            if (!plan.Beams.First().FieldReferencePoints.Any(f => f.IsPrimaryReferencePoint) || punto == null)
+                return "\nEl plan no tiene punto de referencia primario";
+            foreach (Course curso in plan.Course.Patient.Courses)
+                foreach (PlanSetup otro in curso.PlanSetups)
+                    if (otro.ApprovalStatus == PlanSetupApprovalStatus.TreatmentApproved && (otro.Id != plan.Id || otro.Course.Id != plan.Course.Id)
+                        && otro.PrimaryReferencePoint != null && otro.PrimaryReferencePoint.Id == punto.Id)
+                        texto += "\nEl punto de referencia primario (" + punto.Id + ") tiene el mismo nombre que el del plan " + curso.Id + " - " + otro.Id + " (tratamiento aprobado)";
+            return texto;
+        }
+
         public static string planesEnDiferenteEquipo(PlanSum planSum)
         {
             string texto = "";
@@ -482,6 +557,12 @@ namespace CalcIndep_Carpeta
                 texto += advertenciaTiempoVMAT((PlanSetup)plan);
                 texto += orientacionArcos((PlanSetup)plan);
                 texto += tieneCamposSetUp((PlanSetup)plan);
+                texto += tablaTolerancia((PlanSetup)plan);
+                texto += normalizacionDelPlan((PlanSetup)plan);
+                texto += calculoCada1gradoTBI((PlanSetup)plan);
+                texto += bolusLinkeado((PlanSetup)plan);
+                texto += masDe400Cortes((PlanSetup)plan);
+                texto += referenciaPrimaria((PlanSetup)plan);
             }
             else
             {
@@ -498,6 +579,12 @@ namespace CalcIndep_Carpeta
                     aux += advertenciaTiempoVMAT(etapa);
                     aux += orientacionArcos((PlanSetup)etapa);
                     aux += tieneCamposSetUp(etapa);
+                    aux += tablaTolerancia(etapa);
+                    aux += normalizacionDelPlan(etapa);
+                    aux += calculoCada1gradoTBI(etapa);
+                    aux += bolusLinkeado(etapa);
+                    aux += masDe400Cortes(etapa);
+                    aux += referenciaPrimaria(etapa);
                     if (aux != "")
                     {
                         texto += "\n" + etapa.Id + ": " + aux + "\n";
