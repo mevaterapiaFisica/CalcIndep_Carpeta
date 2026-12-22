@@ -287,10 +287,8 @@ namespace CalcIndep_Carpeta
             if (plan.StructureSet.Image.UserOrigin.Equals(new VVector(0, 0, 0)) || campo.MLCPlanType != MLCPlanType.VMAT) return texto;
             double dx = campo.IsocenterPosition.x - plan.StructureSet.Image.UserOrigin.x;
             var gantrys = campo.ControlPoints.Select(c => iecAVarian(c.GantryAngle)).ToList();
-            if (dx >= 30.5 && gantrys.Max() > 235)
-                texto += "\n" + campo.Id + ": el iso está desplazado más de 3cm lateralmente y el arco pasa por el lado del iso (gantry hasta " + Math.Round(gantrys.Max()) + "°). Evaluar un arco parcial";
-            else if (dx <= -30.5 && gantrys.Min() < 135)
-                texto += "\n" + campo.Id + ": el iso está desplazado más de 3cm lateralmente y el arco pasa por el lado del iso (gantry desde " + Math.Round(gantrys.Min()) + "°). Evaluar un arco parcial";
+            if ((dx >= 30.5 && gantrys.Max() > 235) || (dx <= -30.5 && gantrys.Min() < 135))
+                texto += "\n" + campo.Id + ": el iso está desplazado más de 3cm lateralmente y el arco pasa por el lado del iso. Evaluar un arco parcial";
             return texto;
         }
 
@@ -526,24 +524,22 @@ namespace CalcIndep_Carpeta
 
         public static string chequeosPorCampo(PlanSetup plan)
         {
-            string texto = "";
+            // un solo mensaje por problema: los campos con el mismo mensaje se agrupan ("A, B: mensaje")
+            var grupos = new List<KeyValuePair<string, List<string>>>();
             foreach (Beam campo in plan.Beams)
             {
-                if (!campo.IsSetupField)
+                if (campo.IsSetupField) continue;
+                string r = UMporGrado(campo) + doseRate(campo) + UMporSubField(campo) + UMminimaParaCuna(campo) + tamanoXenVMAT(campo)
+                    + isoEnArcos(campo, plan) + camposQueRequierenLateralizar(campo, plan) + tamanoCampoMinimo(campo) + campoConCunaFisica(campo) + dynamicMLC(campo);
+                foreach (string linea in r.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
                 {
-                    texto += UMporGrado(campo);
-                    texto += doseRate(campo);
-                    texto += UMporSubField(campo);
-                    texto += UMminimaParaCuna(campo);
-                    texto += tamanoXenVMAT(campo);
-                    texto += isoEnArcos(campo, plan);
-                    texto += camposQueRequierenLateralizar(campo, plan);
-                    texto += tamanoCampoMinimo(campo);
-                    texto += campoConCunaFisica(campo);
-                    texto += dynamicMLC(campo);
+                    string msg = linea.Substring(campo.Id.Length).TrimStart(':', ' '); // todos los mensajes empiezan con el Id del campo
+                    var g = grupos.FirstOrDefault(x => x.Key == msg);
+                    if (g.Value == null) grupos.Add(g = new KeyValuePair<string, List<string>>(msg, new List<string>()));
+                    g.Value.Add(campo.Id);
                 }
             }
-            return texto;
+            return string.Concat(grupos.Select(g => "\n" + string.Join(", ", g.Value) + ": " + g.Key));
         }
 
         public static string chequeos(PlanningItem plan, bool esPlanSuma)
