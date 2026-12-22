@@ -1,4 +1,4 @@
-# Retomar el trabajo (estado al 2026-12-18)
+# Retomar el trabajo (estado al 2026-12-22)
 
 **Tareas para arrancar en un chat nuevo: ver sección "TAREAS PARA EL PRÓXIMO CHAT" al final.** (Las secciones intermedias "Fase 5" y la tabla de módulos son históricas; lo vigente es prueba43 + esa lista. En la tabla, el CI ya NO imprime ni pregunta "¿Imprimir?"; Posicionamiento y Capturas extra son tareas separadas.)
 
@@ -44,7 +44,7 @@ Los objetos de ESAPI tienen afinidad de hilo: leer CUALQUIER propiedad/método (
 3. Informe: reducir tiempo si hace falta (`SUPER` 2→1); estructuras por defecto según flujo (preguntar al usuario cuáles por técnica); presets por etapas; unificar con `crearInforme`/`crearInformeSuma` del viejo (código muerto en gran parte).
 4. DICOM: borrado opcional de RI sobrantes; exportación vía DicomExport.Core (Fase 6, fuente/DLL no están en el repo); Quilmes fuera.
 5. Sitramed helper (plugin deja un pedido en carpeta cola; helper Meva.Rt lo sube; Playwright requiere .NET 6+).
-6. Tabla OAR (off-axis ratio) del 6X-SRS desde Golden Data (CI de SRS: hoy avisa, ver PlanActualizacion.md); TSET (flujo propio con MATLAB, segunda fase). Viamonte: quitado (2026-12-21). IGRT a mano: definitivo asi.
+6. TSET (flujo propio con MATLAB, segunda fase). DESCARTADA (2026-12-22): tabla OAR del 6X-SRS (SRS no lleva CI). Viamonte: quitado. IGRT a mano: definitivo asi.
 7. Pruebas en Eclipse 15.6 y 18.2: SOLO cuando todo funcione en 13.6 (hoy solo 13.6; SJ pasará a 18.2, Viamonte 15.6).
 8. Seguridad: rotar el client secret de Google OAuth; endurecer credenciales.
 9. Fase 6 (automatizaciones) y 7 (validación y puesta en marcha).
@@ -73,7 +73,7 @@ prueba42: Estilo.cs (aspecto común: botones/campos/colores en código) aplicado
 prueba43: Dialogos.cs (Informar/Preguntar/Elegir con el aspecto común; ya no queda ningún MessageBox en el plugin) y Plantillas.cs (ComboBox, CheckBox, ListBox, DataGrid, TabControl con XamlReader.Parse en runtime, sin BAML). Probado solo con arnés mínimo fuera de Eclipse (carga y abre sin error); falta verlo en Eclipse. Sliders de Posicionamiento siguen con el aspecto por defecto.
 
 ## TAREAS PARA EL PRÓXIMO CHAT (2026-12-17)
-Estado: rama local `master`, NO `main` (push: `git push origin master`, solo si el usuario lo pide). Build vigente `Nuevo/Plugin/bin/prueba56` (53: envio Exactrac/Luna; 54-56: chequeos portados; todo sin probar) (solo 13_6; 15_6/18_2 sin recompilar desde prueba34). prueba43-48 probadas en Eclipse 13.6 (sección A); prueba49-52 SIN PROBAR en Eclipse (sección A2). Siguiente carpeta de build: prueba57.
+Estado: rama local `master`, NO `main` (push: `git push origin master`, solo si el usuario lo pide). Build vigente `Nuevo/Plugin/bin/prueba57` (53: envio Exactrac/Luna; 54-56: chequeos portados; 57: CI de electrones, ver sección G; todo sin probar) (solo 13_6; 15_6/18_2 sin recompilar desde prueba34). prueba43-48 probadas en Eclipse 13.6 (sección A); prueba49-52 SIN PROBAR en Eclipse (sección A2). Siguiente carpeta de build: prueba58. Compilado el 2026-12-22 sin errores en 13_6, 15_6 y 18_2 (build.ps1, Debug) hasta prueba56; Core.Tests OK.
 
 ### A. HECHO (2026-12-18): prueba43 a prueba48 probadas en Eclipse 13.6 por el usuario, incluida suma real. Sin pendientes de prueba en 13.6.
 Cambios desde prueba43 (commits dd5b4c5, 5b1a924, 5ac3b8a; build vigente `Nuevo/Plugin/bin/prueba48`, solo 13_6):
@@ -97,7 +97,7 @@ Cambios desde prueba43 (commits dd5b4c5, 5b1a924, 5ac3b8a; build vigente `Nuevo/
 - DICOM: exportación ARIA contra el daemon CONFIRMADA OK (2026-12-21); Quilmes fuera.
 - Sitramed helper (plugin deja pedido en carpeta cola; helper Meva.Rt lo sube; Playwright requiere .NET 6+).
 - prueba53 (SIN PROBAR): envio a Exactrac (CT+RS+RP, auto en RC/SBRT Eq4) y Luna (RS+RP, guiada) por C-MOVE del daemon directo a los destinos PROXY / LUNA3D (hay que registrarlos en el daemon; AE_EXACTRAC / AE_LUNA en DicomExport_config.ini). Codigo: Plugin/EtapaEnvioDicom.cs, DicomExporter.Enviar. Si el nodo rechaza al daemon como origen: plan B = C-STORE propio desde el plugin.
-- Tabla OAR (off-axis ratio) 6X-SRS desde Golden Data; TSET (flujo MATLAB, segunda fase). Viamonte quitado; IGRT a mano definitivo.
+- DESCARTADA: tabla OAR 6X-SRS (SRS no hace CI). TSET (flujo MATLAB, segunda fase). Viamonte quitado; IGRT a mano definitivo.
 - Chequeos: comunes con Proyecto Chequeos YA portados (2026-12-21, prueba54, SIN PROBAR en Eclipse): isoEnArcos (VMAT, solo si el arco cruza al lado del iso), camposQueRequierenLateralizar (fijos, >5cm), isoCercaDeOrigen sin referencia = no aplica, doseRate por Equipos.csv (corrige bug 320/240), camilla por Equipos.csv + BrainLAB/ICT Eq4, X VMAT 16cm, merge criterio Proyecto, UMporSubField 2 dec, campos de setup (existencia, DRR, ant/lat, lateral del lado del iso) activos en plan y suma. Chequeos.cs es compartido con el programa viejo (cambia al recompilarlo). Dudas: setup lateral a 180 en Eq3/Eq4 con iso a la derecha (tal cual Proyecto); tieneCamposSetUp puede avisar siempre si los DRR de setup se crean despues. prueba55 (SIN PROBAR): + tablaTolerancia (misma en todos los campos; T_Elec/T_TBI/T_IGRT con SRS; fotones acepta T1/T_IGRT/T_CamEspecial porque la tecnica exacta no se conoce en Chequeos.cs; el usuario lo acepta asi, como barrera intermedia), normalizacionDelPlan 95-105, calculoCada1gradoTBI (TBI = ID con TBI o mordazas 40x40; prueba56), bolusLinkeado, masDe400Cortes (solo Eq4/Exactrac), referenciaPrimaria (existe y nombre no repetido en planes TreatmentApproved). No portados (a pedido): dosis vs prescripcion, iso redondeado, matriz/body, colimador, SSD, etc.; los de ARIA/archivos/DICOM quedan en Proyecto Chequeos.
 
 ### D. Después de que TODO funcione en 13.6
@@ -121,3 +121,8 @@ Cambios desde prueba43 (commits dd5b4c5, 5b1a924, 5ac3b8a; build vigente `Nuevo/
 - WED, SSD y dosis salen del punto de referencia (`FieldReferencePoint`); densidad = estimacion por HU del CT en el punto (curva aproximada, editable); theta (oblicuidad) = 0 por defecto, editable.
 - Diferencias con el .m: interpolacion del COF entre SSD 100 y 110 corregida (el .m pondera al reves); aplicador A06 sin datos (el .m tampoco: PDD y coeficientes vacios en Trilogy); Eq1 sin mapeo.
 - Pendiente: probar en Eclipse (lectura de BlockData, EffectiveDepth en electrones, signo/rotacion del punto), calcular theta desde el BODY, cargar tablas de Eq3 y Medrano.
+- Datos para un equipo/energía nuevo de electrones: `Insumos/CI_Electrones_Datos_Nuevo_Haz.txt` (formato de `CIElectronesDatos.txt`, tablas y lista de verificación). Hoy Eq3, Eq4 y Medrano usan `Varian_Trilogy`; en el .mat original hay también `Varian_2100CMLC` (6/9/12/16/20 MeV) y `Varian_21EX`, importables con el mismo script de MATLAB si el usuario lo pide (MATLAB R2020a: `C:\Program Files\Polyspace\R2020a\bin\matlab.exe -batch`).
+
+### H. Fase 6-7 (2026-12-22)
+- Fase 6: hechas exportación DICOM, imágenes del informe, envío Exactrac/Luna (sin probar), CI electrones (sin probar). Pendiente: Sitramed (necesita saber si el proveedor tiene API y captura del formulario), impresión del report de Eclipse (queda manual).
+- Fase 7: 7.1 hecha en lo posible sin Eclipse (tests + compila 13_6/15_6/18_2). Falta: probar en Eclipse 13.6 lo sin probar (prueba51-57), uso en paralelo con el programa actual durante unas semanas, habilitar 15.6 y 18.2, retirar el programa actual.

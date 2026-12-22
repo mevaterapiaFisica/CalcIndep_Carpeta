@@ -1,0 +1,56 @@
+DATOS PARA AGREGAR UN EQUIPO / ENERGIA NUEVA AL CI DE ELECTRONES
+=================================================================
+Archivo de datos: Nuevo/Core/CIElectronesDatos.txt (se embebe en la DLL; hay que recompilar).
+Por cada ENERGIA de cada EQUIPO se necesitan las tablas de abajo. Cada una es una linea del archivo:
+
+    <Equipo>/E_<n>MeV/<clave><TAB><filas><TAB><columnas><TAB>v11;v12;...;v21;v22;...
+
+Valores por filas, separados por ";", punto decimal, sin espacios. Ejemplo (Varian_Trilogy, 6 MeV):
+    Varian_Trilogy/E_6MeV/DoseRate_de_referencia<TAB>1<TAB>1<TAB>0.9866
+<Equipo> = clave nueva (ej. Varian_21EX). <n> = energia nominal en MeV, entera (6, 9, 12, 16...).
+
+A. TABLAS POR EQUIPO Y ENERGIA  (todas a SSD 100 cm salvo indicacion)
+-----------------------------------------------------------------------------------------------
+1. DoseRate_de_referencia                 [1x1]   cGy/UM en dmax, aplicador de referencia, SSD 100.
+2. PDDs/A10, A15, A20, A25 (y A6 si hay)  [Nx2]   col1 = profundidad (mm), col2 = PDD (%).
+                                                    Debe llegar mas profundo que Rp (si WED > ultima
+                                                    profundidad el CI da error). Primera fila en 0 mm.
+3. Factores_de_Cono                       [2x6]   fila 1 = tamanos 6;10;15;20;25;40 ; fila 2 = output
+                                                    relativo de cada aplicador (dmax, SSD 100) respecto
+                                                    del de referencia del punto 1.
+4. SSDextendida/Coeficientes_del_ajuste/A10, A15, A20, A25 (y A6)   [1x2]   c1;c2
+       Se miden los outputs relativos a SSD 100, 110, 120 y 130 cm (tabla "Medidas", opcional en el
+       archivo) y se ajusta  f(s) = c1*s^2 + c2*s + 1  con s = SSD-100 (cm). El CI divide por f(s)^2.
+       Orden de magnitud: c2 ~ 0.011 (fuente virtual ~90 cm), c1 ~ 1e-5.
+5. Kernels/Output_Kernel/Calculado_por_fiteo/SSD_100cm   [Nx2]   col1 = r (mm, desde 0), col2 = peso K(r).
+6. Kernels/Output_Kernel/Calculado_por_fiteo/SSD_110cm   [Nx2]   igual, medido/ajustado a SSD 110 cm.
+       El kernel se obtiene ajustando factores de inserto circular medidos (diametros variados) a SSD 100 y
+       110 (ver Insumos del UMindep: UMindep_PPF_Patmove/3-Insumos/electrones/estructura_final.m y
+       programafinal.m). Debe cubrir r >= 145*raiz(2) + desplazamiento del punto (~300 mm), o el CI da
+       "fuera del rango del kernel".
+
+B. DATOS QUE NO SON POR EQUIPO (tocar solo si la ENERGIA es nueva)
+-----------------------------------------------------------------------------------------------
+7. Rp (alcance practico, mm) de la energia: en Core/CIElectrones.cs (switch de energia). Hoy:
+       6:29.9  9:44.9  12:59.9  15:74.9  16:79.8  18:89.8  20:99.8  22:109.8
+   Energia fuera de esa lista -> agregar su Rp y su columna.
+8. Tabla de oblicuidad info_adicional/tabla_de_oblicuidad/Obliquity_factors_0, _30, _45, _60:
+       fila 1 = encabezado; col 1 = z/Rp; col 2..9 = energias 6, 9, 12, 15, 16, 18, 20, 22 MeV.
+   Una energia nueva necesita su columna en las 4 tablas.
+
+C. LIMITES DEL CALCULO
+-----------------------------------------------------------------------------------------------
+- Aplicadores soportados: A06, A10, A15, A20, A25 (A06 solo si hay PDD y coeficientes).
+- SSD valida: 100 a 140 cm. Oblicuidad: 0 a 60 grados.
+- Dosis en el punto = dosis del campo en el punto de referencia de Eclipse (cGy por fraccion).
+
+D. LISTA RAPIDA (por energia nueva de un equipo)
+-----------------------------------------------------------------------------------------------
+[ ] DoseRate_de_referencia
+[ ] PDD por aplicador (A10, A15, A20, A25)
+[ ] Factores de cono (6, 10, 15, 20, 25, 40)
+[ ] Output a SSD 110, 120 y 130 por aplicador -> coeficientes c1, c2
+[ ] Factores de inserto circular a SSD 100 y 110 -> kernel de salida a 100 y 110
+[ ] (si energia nueva) Rp y columna en la tabla de oblicuidad
+Cuando esten, pasarme las tablas (o los .m/.mat de origen) y mapeo el equipo en el plugin
+(hoy todos usan Varian_Trilogy: Equipo 3, Equipo 4 y Medrano).
