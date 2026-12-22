@@ -65,6 +65,7 @@ namespace CalcIndep.Plugin
                     if (File.Exists(a)) { fallos.AppendLine("Ya existe en destino: " + a); return; }
                     File.Move(de, a); ok++;
                 };
+                if (eq.Id == "Equipo 2 6EX") QuitarSetup(rp.Path); // el RP del Equipo 2 va solo con campos de tratamiento (sin Set Up ni placas portales)
                 mueve(rp.Path, Path.Combine(destino, plan.Id + ".dcm"));
                 foreach (var m in mover) mueve(m.Item1, Path.Combine(dDrr, m.Item2 + ".dcm"));
                 if (fallos.Length == 0) foreach (var x in sobrantes) File.Delete(x);
@@ -88,7 +89,8 @@ namespace CalcIndep.Plugin
                 {
                     var bo = (DICOMObject)b;
                     string id = (string)bo.FindFirst("300A00C2").DData;
-                    bool setup = (string)bo.FindFirst("300A00CE").DData == "SETUP";
+                    string tipoCampo = (string)bo.FindFirst("300A00CE").DData;
+                    bool setup = tipoCampo == "SETUP" || tipoCampo == "TRMT_PORTFILM";
                     if (setup) { rp.Setup.Add(id); continue; }
                     int num = (int)bo.FindFirst("300A00C0").DData;
                     foreach (var r in refs)
@@ -103,6 +105,22 @@ namespace CalcIndep.Plugin
                 return rp;
             }
             catch { return null; }
+        }
+
+        // edita el RP exportado: saca los campos SETUP y TRMT_PORTFILM (BeamSequence y su referencia en el FractionGroup) y corrige NumberOfBeams
+        static void QuitarSetup(string path)
+        {
+            var o = DICOMObject.Read(path);
+            var beams = (EvilDICOM.Core.Element.Sequence)o.FindFirst("300A00B0");
+            Func<DICOMObject, bool> noTrat = b => { var t = (string)b.FindFirst("300A00CE").DData; return t == "SETUP" || t == "TRMT_PORTFILM"; };
+            var nums = beams.Items.Where(noTrat).Select(b => (int)b.FindFirst("300A00C0").DData).ToList();
+            if (nums.Count == 0) return;
+            beams.Items.RemoveAll(b => noTrat(b));
+            var fg = ((EvilDICOM.Core.Element.Sequence)o.FindFirst("300A0070")).Items[0];
+            var refs = (EvilDICOM.Core.Element.Sequence)fg.FindFirst("300C0004");
+            refs.Items.RemoveAll(r => nums.Contains((int)r.FindFirst("300C0006").DData));
+            ((EvilDICOM.Core.Element.IntegerString)fg.FindFirst("300A0080")).DData = beams.Items.Count;
+            o.Write(path, EvilDICOM.Core.IO.Writing.DICOMIOSettings.DefaultExplicit());
         }
 
         static bool Coincide(Rp rp, Patient paciente, PlanSetup plan)

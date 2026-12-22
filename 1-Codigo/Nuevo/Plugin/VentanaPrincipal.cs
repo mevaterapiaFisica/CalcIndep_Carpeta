@@ -151,15 +151,12 @@ namespace CalcIndep.Plugin
         {
             var sb = new System.Text.StringBuilder();
             bool hay = false;
-            foreach (var p in planes)
-            {
-                string t;
-                try { t = CalcIndep_Carpeta.Chequeos.chequeos(p, esSuma).Trim(); }
-                catch (Exception ex) { t = "Error en chequeos: " + ex; }
-                if (t.Length > 0) hay = true;
-                if (esSuma) sb.AppendLine("== " + p.Id + " ==");
-                sb.AppendLine(t.Length == 0 ? "Sin observaciones." : t);
-            }
+            // en una suma Chequeos.chequeos recibe la PlanSum y ya recorre las etapas (con el Id de cada una en el texto)
+            string t;
+            try { t = CalcIndep_Carpeta.Chequeos.chequeos(esSuma ? (PlanningItem)suma : planes[0], esSuma).Trim(); }
+            catch (Exception ex) { t = "Error en chequeos: " + ex; }
+            if (t.Length > 0) hay = true;
+            sb.AppendLine(t.Length == 0 ? "Sin observaciones." : t);
             var cuerpo = new StackPanel();
             cuerpo.Children.Add(new TextBlock { Text = hay ? "⚠ Chequeos: hay observaciones, revisarlas antes de seguir" : "✓ Chequeos: sin observaciones",
                 FontWeight = FontWeights.Bold, FontSize = hay ? 14 : 12, Foreground = hay ? Rgb(0x92, 0x40, 0x0E) : Verde });

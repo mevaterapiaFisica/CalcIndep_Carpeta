@@ -82,7 +82,7 @@ namespace CalcIndep.Plugin
             Estilo.Preparar(this);
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-            foreach (var b in plan.Beams.Where(b => !b.IsSetupField))
+            foreach (var b in plan.Beams.Where(b => !b.IsSetupField).OrderBy(b => System.Text.RegularExpressions.Regex.Replace(b.Id, @"\d+", m => m.Value.PadLeft(8, '0')))) // orden natural por ID (ESAPI no garantiza el orden)
             {
                 var f = new Fila { Campo = b, AlCambiar = alCambiarPunto };
                 filas.Add(f);
