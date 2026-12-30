@@ -337,7 +337,7 @@ namespace CalcIndep.Plugin
                 if (ultimo == null || lista.SelectedIndex < 0) return;
                 var p = e.GetPosition(img); double dx = p.X - ultimo.Value.X, dy = p.Y - ultimo.Value.Y; ultimo = p;
                 var c = actual();
-                if (boton == System.Windows.Input.MouseButton.Left) { c.Az = acotar(c.Az + dx * 0.3, -90, 90); c.El = acotar(c.El - dy * 0.3, -70, 70); }
+                if (boton == System.Windows.Input.MouseButton.Left) { c.Az = acotar(c.Az - dx * 0.3, -90, 90); c.El = acotar(c.El - dy * 0.3, -70, 70); }
                 else c.Ancho = acotar(c.Ancho * Math.Exp(dy * 0.005), 200, 900);
                 refrescar();
             };
