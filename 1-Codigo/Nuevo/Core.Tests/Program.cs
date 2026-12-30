@@ -45,6 +45,7 @@ static class Program
         Esperar(f.All(e => e.Habilitada), "todo habilitado con PlanningApproved");
         f = Flujo.Proponer(Tecnica.SBRT_VMAT, Equipos.Buscar("D-2300CD"), EstadoPlan.SinAprobar, false);
         Esperar(f.Single(e => e.Etapa == Etapa.Exactrac).Modo == Modo.Auto, "Exactrac en Eq4");
+        Esperar(Flujo.Proponer(Tecnica.Static3DC, Equipos.Buscar("Equipo1"), EstadoPlan.PlanningApproved, false).Single(e => e.Etapa == Etapa.Exactrac).Modo == Modo.Guiado, "Exactrac opcional en Eq1");
         Esperar(f.Single(e => e.Etapa == Etapa.Corrimientos).Modo == Modo.NoAplica, "Eq4 sin corrimientos");
         Esperar(f.Single(e => e.Etapa == Etapa.Chequeos).Habilitada, "Chequeos siempre");
         Esperar(!f.Single(e => e.Etapa == Etapa.Ppf).Habilitada, "PPF bloqueado sin aprobar");

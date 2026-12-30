@@ -20,6 +20,7 @@ namespace DicomExport.Core
         public int LockTimeoutSeg { get; set; } = 600;
         /// <summary>Nombres (AE) con que Exactrac y Luna están registrados como destino de C-MOVE en el daemon.</summary>
         public string AeExactrac { get; set; } = "PROXY";
+        public string AeExactracEq1 { get; set; } = "BRAINLAB_PROXY";
         public string AeLuna { get; set; } = "LUNA3D";
 
         /// <summary>true si el ini existía; si no, quedan los valores por defecto.</summary>
@@ -70,6 +71,7 @@ namespace DicomExport.Core
                     case "AE_LOCAL": cfg.AeLocal = val; break;
                     case "IP_LOCAL": cfg.IpLocal = val; break;
                     case "AE_EXACTRAC": cfg.AeExactrac = val; break;
+                    case "AE_EXACTRAC_EQ1": cfg.AeExactracEq1 = val; break;
                     case "AE_LUNA": cfg.AeLuna = val; break;
                     case "LOCK_TIMEOUT_SEG": if (int.TryParse(val, out n)) cfg.LockTimeoutSeg = n; break;
                 }

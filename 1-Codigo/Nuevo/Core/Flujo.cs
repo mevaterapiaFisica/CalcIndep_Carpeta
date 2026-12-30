@@ -26,7 +26,7 @@ namespace CalcIndep.Core
             Add(l, Etapa.CalculoIndep, t == Tecnica.Static3DC ? Modo.Guiado : t == Tecnica.Electrones ? (ciElectrones ? Modo.Guiado : Modo.Manual) : Modo.NoAplica,
                 t == Tecnica.Electrones && !ciElectrones ? "MATLAB, informe jpg" : "");
             Add(l, Etapa.Dicom, eq != null && eq.DicomRT ? Modo.Auto : Modo.NoAplica);
-            Add(l, Etapa.Exactrac, eq != null && eq.Exactrac && (rc || sbrt) ? Modo.Auto : Modo.NoAplica, "CT + RS + RP");
+            Add(l, Etapa.Exactrac, eq != null && eq.Exactrac && (rc || sbrt) ? Modo.Auto : eq != null && eq.ExactracOpcional ? Modo.Guiado : Modo.NoAplica, "CT + RS + RP");
             Add(l, Etapa.Luna, luna && eq != null && eq.Luna ? Modo.Guiado : Modo.NoAplica, "opcional; RS + RP");
             Add(l, Etapa.Ppf, Modo.Auto, "orden de campos guiado");
             Add(l, Etapa.Corrimientos, eq != null && eq.Corrimientos ? Modo.Auto : Modo.NoAplica);

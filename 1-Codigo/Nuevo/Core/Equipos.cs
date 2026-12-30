@@ -13,7 +13,8 @@ namespace CalcIndep.Core
         public bool Corrimientos;
         public bool GuardaImagenes;
         public bool Igrt;            // ofrece la opción manual IGRT
-        public bool Exactrac;
+        public bool Exactrac;          // automático en RC/SBRT
+        public bool ExactracOpcional;  // se ofrece como tarea opcional
         public bool Luna;
         public bool Rc;              // detecta radiocirugía
         public bool Sbrt;            // detecta SBRT
@@ -29,7 +30,7 @@ namespace CalcIndep.Core
         // Viamonte queda afuera hasta tener DicomID. Quilmes, fuera de alcance por ahora.
         public static readonly IReadOnlyList<Equipo> Todos = new List<Equipo>
         {
-            new Equipo { Id="Equipo1",       Nombre="Central Equipo1", Centro="Central", Igrt=true },
+            new Equipo { Id="Equipo1",       Nombre="Central Equipo1", Centro="Central", Igrt=true, ExactracOpcional=true },
             new Equipo { Id="Equipo 2 6EX",  Nombre="Central Equipo2", Centro="Central", DicomRT=true, Corrimientos=true, GuardaImagenes=true },
             new Equipo { Id="Equipo3",       Nombre="Central Equipo3", Centro="Central", Igrt=true, Luna=true, Sbrt=true },
             new Equipo { Id="D-2300CD",      Nombre="Central Equipo4", Centro="Central", Igrt=true, Exactrac=true, Rc=true, Sbrt=true, RcExigeOrigenCero=true },

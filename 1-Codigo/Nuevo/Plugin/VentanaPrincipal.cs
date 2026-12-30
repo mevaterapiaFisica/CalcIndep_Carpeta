@@ -208,8 +208,11 @@ namespace CalcIndep.Plugin
             add("CI", "Cálculo independiente", "Calcula el CI (fotones: contra el plan CI del curso; electrones: sobre el plan, con el bloque del RP) y genera el PDF y el _CI.txt.", F(Etapa.CalculoIndep).Modo, F(Etapa.CalculoIndep).Nota, () => PorPlan(p => Tec == Tecnica.Electrones ? EtapaCIElectrones.Ejecutar(paciente, p, this) : EtapaCI.Ejecutar(paciente, p, this)));
             add("Informe", "Informe", esSuma ? "Informe con dosis, isodosis e imágenes. En una suma se elige entre el informe de la suma o uno por plan." : "Informe con dosis, isodosis e imágenes.", F(Etapa.Informe).Modo, F(Etapa.Informe).Nota, Informe);
             add("Dicom", "Mover DICOM", "Mueve RP y los DRR (RI) a 1 - Inicios (sin CT, RD ni RS)" + (esSuma ? " (una subcarpeta por plan)." : "."), F(Etapa.Dicom).Modo, F(Etapa.Dicom).Nota, () => PorPlan(p => EtapaDicom.Ejecutar(paciente, p, this, esSuma)));
-            add("Exactrac", "Enviar a Exactrac", "Envía CT, RS y RP del plan a Exactrac (destino PROXY del daemon de ARIA).", F(Etapa.Exactrac).Modo, F(Etapa.Exactrac).Nota, () => PorPlan(p => EtapaEnvioDicom.Ejecutar(paciente, p, this, false)));
-            add("Luna", "Enviar a Luna (SGRT)", "Envía RS y RP del plan a Luna (destino LUNA3D del daemon de ARIA).", F(Etapa.Luna).Modo, F(Etapa.Luna).Nota, () => PorPlan(p => EtapaEnvioDicom.Ejecutar(paciente, p, this, true)));
+            add("Exactrac", "Enviar a Exactrac", "Envía CT, RS y RP del plan a Exactrac (destino del daemon de ARIA según el equipo).", F(Etapa.Exactrac).Modo, F(Etapa.Exactrac).Nota,   // sin Exactrac no hay "Agregar"
+                equipo != null && (equipo.Exactrac || equipo.ExactracOpcional) ? () => PorPlan(p => EtapaEnvioDicom.Ejecutar(paciente, p, this, false, equipo)) : (Func<bool>)null);
+            r.Last().Opc = equipo != null && equipo.ExactracOpcional;
+            add("Luna", "Enviar a Luna (SGRT)", "Envía RS y RP del plan a Luna (destino LUNA3D del daemon de ARIA).", F(Etapa.Luna).Modo, F(Etapa.Luna).Nota,
+                equipo != null && equipo.Luna ? () => PorPlan(p => EtapaEnvioDicom.Ejecutar(paciente, p, this, true, equipo)) : (Func<bool>)null);
             // orden = secuencia del flujo: automáticas libres, orden de campos (intervención), automáticas que dependen de él,
             // otras obligatorias a mano, opcionales, y al final las que no aplican (OrderBy es estable)
             Func<Fila, int> grupo = f => f.Modo == Modo.NoAplica ? 5 : f.Opc ? 4 : f.Clave == Orden_ ? 1

@@ -112,7 +112,7 @@ namespace DicomExport.Core
 
         /// <summary>
         /// Envía lo pedido en <paramref name="o"/> directo a un destino registrado en el daemon (C-MOVE a <paramref name="aeDestino"/>, p. ej. Exactrac/Luna).
-        /// No pasa por VMSFD ni por carpetas. Devuelve true si el daemon aceptó todos los pedidos (no confirma la recepción del destino).
+        /// No pasa por VMSFD ni por carpetas. Devuelve true solo si la respuesta final de cada C-MOVE es éxito sin sub-operaciones fallidas.
         /// </summary>
         public bool Enviar(PlanUids u, ExportOptions o, string aeDestino)
         {
@@ -183,6 +183,10 @@ namespace DicomExport.Core
                 var localEntity = new Entity(_net.AeLocal, _net.IpLocal, 0);
                 var remoteAria = new Entity(_net.AeAria, _net.IpDaemon, _net.PortDaemon);
                 var scu = new DICOMSCU(localEntity);
+                // en un envío, que el daemon acepte la asociación no dice si el destino recibió: eso viene en la respuesta final
+                CMoveResponse final = null;
+                if (aeDestino != null)
+                    scu.DIMSEService.CMoveResponseReceived += (res, asc) => { if (res.Status != 0xFF00 && res.Status != 0xFF01) final = res; };
 
                 // SendMessage bloquea indefinidamente si ARIA no responde → Task con timeout.
                 SendStatus response = null;
@@ -192,7 +196,12 @@ namespace DicomExport.Core
 
                 if (response != null && !response.WasAccepted)
                 { _log("   [WARN] C-MOVE no aceptado para " + level + ":" + uid); return false; }
-                return response != null;
+                if (response == null) return false;
+                if (aeDestino == null) return true;
+                if (final == null) { _log("   [WARN] C-MOVE sin respuesta final del daemon para " + level + ":" + uid); return false; }
+                if (final.Status != 0 || final.NumberOfFailedOps > 0)
+                { _log("   [WARN] " + aeDestino + " no recibió " + level + ": estado 0x" + final.Status.ToString("X4") + ", " + final.NumberOfFailedOps + " fallidos, " + final.NumberOfCompletedOps + " enviados"); return false; }
+                return true;
             }
             catch (Exception ex) { _log("   [WARN] C-MOVE falló para " + level + ":" + uid + " → " + ex.Message); return false; }
         }

@@ -435,10 +435,10 @@ namespace CalcIndep_Carpeta
             return sin.Count == 0 ? "" : "\nHay estructura Bolus pero no está asignado en: " + string.Join(", ", sin);
         }
 
-        // Exactrac (Equipo4) no admite CT de 400 cortes o mas
+        // Exactrac (Equipo4 y Equipo1) no admite CT de 400 cortes o mas
         public static string masDe400Cortes(PlanSetup plan)
         {
-            if (plan.Beams.First().TreatmentUnit.Id != "D-2300CD") return "";
+            string eq = plan.Beams.First().TreatmentUnit.Id; if (eq != "D-2300CD" && eq != "Equipo1") return "";
             int cortes = plan.StructureSet.Image.Series.Images.Count() - 1;
             return cortes >= 400 ? "\nLa CT tiene " + (cortes + 1) + " cortes (Exactrac no admite 400 o más)" : "";
         }
