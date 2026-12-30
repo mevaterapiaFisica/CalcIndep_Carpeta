@@ -13,6 +13,7 @@ namespace CalcIndep.Plugin
     // Ventana única: sirve igual para un plan o para los planes de una suma.
     // Flujo: chequeos visibles al abrir -> se acepta la técnica (autodetectada, editable) -> corren las etapas automáticas ->
     // las guiadas y el orden de campos esperan que el usuario las pida; cada etapa hecha se pinta de verde.
+    // En modo manual no corre nada solo: el usuario ejecuta las tareas que quiera (PPF, DRR y posicionamiento igual piden el orden).
     // ponytail: armada en código, sin XAML, para no depender de resources BAML dentro de Eclipse.
     public class VentanaPrincipal : Window
     {
@@ -34,7 +35,8 @@ namespace CalcIndep.Plugin
         readonly ComboBox cbTecnica = new ComboBox { MinWidth = 200, Margin = new Thickness(0, 0, 10, 0) };
         readonly CheckBox chkLuna = new CheckBox { Content = "Enviar a Luna (SGRT)", Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
         readonly CheckBox chkIgrt = new CheckBox { Content = "IGRT (selección manual)", Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-        readonly Button btnAceptar = new Button { Content = "Aceptar flujo y arrancar", Padding = new Thickness(14, 6, 14, 6), FontWeight = FontWeights.Bold };
+        readonly Button btnAceptar = new Button { Content = "Iniciar automático", Padding = new Thickness(14, 6, 14, 6), FontWeight = FontWeights.Bold };
+        readonly Button btnManual = new Button { Content = "Iniciar manual", Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(6, 0, 0, 0) };
         readonly Button btnCambiar = new Button { Content = "Cambiar técnica", Padding = new Thickness(10, 6, 10, 6), Visibility = Visibility.Collapsed };
         readonly StackPanel lista = new StackPanel();
         readonly StackPanel detalle = new StackPanel();
@@ -47,6 +49,7 @@ namespace CalcIndep.Plugin
         TabControl tabsOrden = new TabControl();
         string seleccion;
         bool confirmado;
+        bool manual;                           // paso a paso: nada corre solo, cada tarea la pide el usuario
         bool ocupado;
 
         // velo que atenúa la ventana principal mientras hay una secundaria abierta (cuenta de ventanas, por si se anidan)
@@ -115,9 +118,10 @@ namespace CalcIndep.Plugin
             tec.Children.Add(cbTecnica);
             if (equipo != null && equipo.Luna) { chkLuna.Click += (s, e) => Refrescar(); tec.Children.Add(chkLuna); }
             if (equipo != null && equipo.Igrt) { chkIgrt.Click += (s, e) => Refrescar(); tec.Children.Add(chkIgrt); }
-            btnAceptar.Click += (s, e) => Aceptar();
+            btnAceptar.Click += (s, e) => Aceptar(false);
+            btnManual.Click += (s, e) => Aceptar(true);
             btnCambiar.Click += (s, e) => CambiarTecnica();
-            tec.Children.Add(btnAceptar); tec.Children.Add(btnCambiar);
+            tec.Children.Add(btnAceptar); tec.Children.Add(btnManual); tec.Children.Add(btnCambiar);
             DockPanel.SetDock(tec, Dock.Top); izq.Children.Add(tec);
 
             DockPanel.SetDock(progreso, Dock.Top); izq.Children.Add(progreso);
@@ -227,9 +231,9 @@ namespace CalcIndep.Plugin
             progreso.Text = "Tareas: " + hechas + " de " + total + (confirmado ? "" : " (sin arrancar)");
             cbTecnica.IsEnabled = !confirmado;
             chkLuna.IsEnabled = chkIgrt.IsEnabled = !confirmado;
-            btnAceptar.IsEnabled = !hayObs || chkRevisados.IsChecked == true;
+            btnAceptar.IsEnabled = btnManual.IsEnabled = !hayObs || chkRevisados.IsChecked == true;
             chkRevisados.IsEnabled = !confirmado;
-            btnAceptar.Visibility = confirmado ? Visibility.Collapsed : Visibility.Visible;
+            btnAceptar.Visibility = btnManual.Visibility = confirmado ? Visibility.Collapsed : Visibility.Visible;
             btnCambiar.Visibility = confirmado ? Visibility.Visible : Visibility.Collapsed;
             ArmarDetalle(filas);
         }
@@ -240,10 +244,10 @@ namespace CalcIndep.Plugin
             bool hecha = e == Est.Hecha;
             bool activa = f.Modo == Modo.Auto || f.Modo == Modo.Guiado;
             bool bloq = Bloqueada(f);
-            bool espera = confirmado && activa && !hecha;
+            bool espera = confirmado && !manual && activa && !hecha;
             Brush punto = hecha ? Verde : (espera ? Ambar : Gris);
             string tag = f.Modo == Modo.NoAplica ? "No aplica" : f.Modo == Modo.Manual ? "Manual" : hecha ? "Hecha" : !confirmado ? "Pendiente"
-                : bloq ? "Espera el orden" : e == Est.Falla ? "Sin completar" : f.Modo == Modo.Auto ? "En curso" : "Espera tus datos";
+                : bloq ? "Espera el orden" : e == Est.Falla ? "Sin completar" : manual ? "Pendiente" : f.Modo == Modo.Auto ? "En curso" : "Espera tus datos";
 
             var g = new Grid();
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
@@ -256,7 +260,7 @@ namespace CalcIndep.Plugin
 
             var nombre = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             nombre.Children.Add(new TextBlock { Text = f.Nombre, FontWeight = FontWeights.SemiBold });
-            string sub = f.Modo == Modo.NoAplica ? "" : (f.Modo == Modo.Auto ? "automática" : f.Opc ? "opcional" : f.Modo == Modo.Guiado ? "la pedís vos" : "manual") + (string.IsNullOrEmpty(f.Nota) ? "" : " · " + f.Nota);
+            string sub = f.Modo == Modo.NoAplica ? "" : (f.Modo == Modo.Auto && !manual ? "automática" : f.Opc ? "opcional" : activa ? "la pedís vos" : "manual") + (string.IsNullOrEmpty(f.Nota) ? "" : " · " + f.Nota);
             if (sub.Length > 0) nombre.Children.Add(new TextBlock { Text = sub, FontSize = 11, Foreground = Gris });
             Grid.SetColumn(nombre, 1); g.Children.Add(nombre);
 
@@ -384,11 +388,11 @@ namespace CalcIndep.Plugin
         static TextBlock Texto(string t) { return new TextBlock { Text = t, TextWrapping = TextWrapping.Wrap, Foreground = Rgb(0x4B, 0x5F, 0x62), Margin = new Thickness(0, 0, 0, 6) }; }
 
         // ---- acciones ----
-        void Aceptar()
+        void Aceptar(bool aMano)
         {
             if (hayObs && chkRevisados.IsChecked != true) return;
             if (equipo == null) { avisos["_"] = new List<string> { "El equipo '" + infos[0].EquipoId + "' no está en la tabla de equipos." }; seleccion = null; ArmarDetalle(Filas()); return; }
-            confirmado = true; estado.Clear(); seleccion = Orden_;
+            confirmado = true; manual = aMano; estado.Clear(); seleccion = manual ? null : Orden_;
             Refrescar();
             CorrerAutos();
         }
@@ -410,6 +414,7 @@ namespace CalcIndep.Plugin
         // corre las automáticas que todavía no se intentaron y ya tienen lo que necesitan (las que fallaron esperan "Reintentar")
         void CorrerAutos()
         {
+            if (manual) return;
             foreach (var f in Filas().Where(x => x.Modo == Modo.Auto && x.Correr != null))
             {
                 Est e;
