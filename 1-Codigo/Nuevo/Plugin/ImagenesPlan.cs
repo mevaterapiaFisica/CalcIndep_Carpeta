@@ -22,14 +22,14 @@ namespace CalcIndep.Plugin
         const double MARGEN_MM = 15;    // aire alrededor del body en el axial
         // niveles por defecto: % de la prescripción
         public static readonly double[] PorcentajesDefecto = { 107, 100, 95, 80, 50 };
-        // Presets: PresetsIsodosis.txt en la carpeta del programa. Una línea por preset: "nombre ; 107, 100, 95" (% de la prescripción).
+        // Presets: PresetsIsodosis.txt (ver EtapaInforme.Dato). Una línea por preset: "nombre ; 107, 100, 95" (% de la prescripción).
         // Se eligen de una lista en el informe (los planes no tienen nombres estandarizados); '#' = comentario.
         public static List<KeyValuePair<string, double[]>> Presets()
         {
             var r = new List<KeyValuePair<string, double[]>>();
             try
             {
-                string f = Path.Combine(EtapaInforme.RutaPrograma, "PresetsIsodosis.txt");
+                string f = EtapaInforme.Dato("PresetsIsodosis.txt");
                 if (!File.Exists(f)) return r;
                 foreach (var linea in File.ReadAllLines(f))
                 {

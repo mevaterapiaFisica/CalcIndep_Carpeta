@@ -20,7 +20,7 @@ namespace CalcIndep_Carpeta
             return RedondearAngulos ? Math.Round(v, MidpointRounding.AwayFromZero) : v;
         }
 #if NUEVO
-        static string RutaPrograma { get { return @"\\ARIAMEVADB-SVR\va_data$\Calculo Independiente"; } }
+        static string RutaPrograma { get { return Path.GetDirectoryName(typeof(crearPPF).Assembly.Location); } }   // junto a la DLL del plugin
 #else
         static string RutaPrograma { get { return Properties.Settings.Default.PathPrograma; } }
 #endif

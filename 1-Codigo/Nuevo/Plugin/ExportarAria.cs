@@ -17,11 +17,7 @@ namespace CalcIndep.Plugin
         // Se busca junto a la DLL del plugin y, si no, en la carpeta de datos (RutaPrograma, la del Haces.csv)
         public static string IniPath
         {
-            get
-            {
-                string aqui = Path.Combine(Path.GetDirectoryName(typeof(ExportarAria).Assembly.Location), "DicomExport_config.ini");
-                return File.Exists(aqui) ? aqui : Path.Combine(EtapaInforme.RutaPrograma, "DicomExport_config.ini");
-            }
+            get { return EtapaInforme.Dato("DicomExport_config.ini"); }
         }
         public static bool Disponible { get { return File.Exists(IniPath); } }
 

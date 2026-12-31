@@ -22,7 +22,17 @@ namespace CalcIndep.Plugin
     // Pendiente: generar las imágenes desde ESAPI, PlanSum, y reemplazar el diálogo de estructuras por una selección por defecto del flujo.
     public class EtapaInforme : Window
     {
-        internal static string RutaPrograma { get { return Path.GetDirectoryName(CalcIndep_Carpeta.Haz.pathEnergias); } }
+        // Todos los archivos de datos están junto a la DLL del plugin
+        internal static string RutaPrograma { get { return Path.GetDirectoryName(typeof(EtapaInforme).Assembly.Location); } }
+        internal static string Dato(string nombre) { return Path.Combine(RutaPrograma, nombre); }
+
+        // nombres que faltan en RutaPrograma (se avisa al iniciar)
+        internal static List<string> DatosFaltantes()
+        {
+            var archivos = new[] { "Haces.csv", "Equipos.csv", "PresetsIsodosis.txt", "DicomExport_config.ini", "PPFheader.txt", "LogoMeva.png", "LogoCastelar.png", "credentials.json" };
+            var carpetas = new[] { "token.json", "Imagenes", "Corrimientos" };
+            return archivos.Where(n => !File.Exists(Dato(n))).Concat(carpetas.Where(n => !Directory.Exists(Dato(n)))).ToList();
+        }
 
         readonly Patient paciente;
         readonly PlanningItem plan;          // plan o suma de planes
@@ -92,9 +102,10 @@ namespace CalcIndep.Plugin
             // presets de isodosis (PresetsIsodosis.txt): se elige uno de la lista; el primero es el de siempre
             var presets = new List<KeyValuePair<string, double[]>> { new KeyValuePair<string, double[]>("Por defecto", ImagenesPlan.PorcentajesDefecto) };
             presets.AddRange(ImagenesPlan.Presets());
-            // RC y SBRT: arranca con el preset "RC y SBRT" si está en el archivo; el resto, "Por defecto"
+            // RC y SBRT arrancan con el preset "RC y SBRT"; IMRT y VMAT con "IMRT" (si están en el archivo); el resto, "Por defecto"
             bool rcSbrt = tecnica == Tecnica.RC_HazSRS || tecnica == Tecnica.RC_VMAT || tecnica == Tecnica.SBRT_HazSRS || tecnica == Tecnica.SBRT_VMAT;
-            int inicial = rcSbrt ? Math.Max(0, presets.FindIndex(x => x.Key == "RC y SBRT")) : 0;
+            string preferido = rcSbrt ? "RC y SBRT" : tecnica == Tecnica.IMRT || tecnica == Tecnica.VMAT ? "IMRT" : null;
+            int inicial = Math.Max(0, presets.FindIndex(x => x.Key == preferido));
             var cbPreset = new ComboBox { Margin = new Thickness(0, 2, 0, 4), ItemsSource = presets.Select(x => x.Key + ":  " + string.Join(" / ", x.Value) + " %").ToList(), SelectedIndex = inicial };
             panel.Children.Add(new TextBlock { Text = "Preset de isodosis (% de la prescripción):", Margin = new Thickness(0, 8, 0, 0) });
             panel.Children.Add(cbPreset);

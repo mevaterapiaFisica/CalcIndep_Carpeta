@@ -24,6 +24,10 @@ namespace VMS.TPS
         public void Execute(ScriptContext context)
         {
             ResolverDlls();
+            CalcIndep_Carpeta.Haz.pathEnergias = CalcIndep.Plugin.EtapaInforme.Dato("Haces.csv");
+            CalcIndep_Carpeta.Equipo.pathEquipos = CalcIndep.Plugin.EtapaInforme.Dato("Equipos.csv");
+            var faltan = CalcIndep.Plugin.EtapaInforme.DatosFaltantes();
+            if (faltan.Count > 0) CalcIndep.Plugin.Dialogos.Informar(null, "Faltan archivos en\n" + CalcIndep.Plugin.EtapaInforme.RutaPrograma + "\n\n" + string.Join("\n", faltan), "Armado de carpeta");
             if (context.CurrentUser != null) CalcIndep.Plugin.EtapaCI.Usuario = context.CurrentUser.Name ?? context.CurrentUser.Id;
             if (context.PlanSetup == null)
             {

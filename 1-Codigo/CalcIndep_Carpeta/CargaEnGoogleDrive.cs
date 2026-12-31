@@ -84,7 +84,11 @@ namespace CalcIndep_Carpeta
             string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
             string fileName = $"corrimientos_{equipo}_{usuario}_{timestamp}.csv";
 
+#if NUEVO
+            string fullPath = Path.Combine(Path.GetDirectoryName(typeof(CargaEnGoogleDrive).Assembly.Location), "Corrimientos", fileName);
+#else
             string fullPath = Path.Combine(@"\\ARIAMEVADB-SVR\va_data$\Calculo Independiente\Corrimientos", fileName);
+#endif
 
             // Guardar el archivo (se crea, se escribe y se cierra inmediatamente)
             File.WriteAllText(fullPath, string.Join(";",textoAInsertar.Select(o => o?.ToString() ?? string.Empty).ToArray()));
@@ -96,7 +100,11 @@ namespace CalcIndep_Carpeta
             UserCredential credential;
 
             // Define las rutas base
+#if NUEVO
+            string basePath = Path.GetDirectoryName(typeof(CargaEnGoogleDrive).Assembly.Location);
+#else
             string basePath = @"\\ariamevadb-svr\va_data$\Calculo Independiente\";
+#endif
             string credFileName = "credentials.json";
             string tokenFileName = "token.json";
 
