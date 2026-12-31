@@ -49,7 +49,7 @@ namespace CalcIndep.Plugin
                 string idCorr = paciente.Id;
                 if (reingreso != paciente.Id.Last().ToString())
                 {
-                    Avisos.Mostrar(owner, "El dígito de reingreso del curso (" + reingreso + ") difiere del de la HC en Eclipse. Se usa el del curso para la carpeta.", "DICOM");
+                    Avisos.Mostrar(owner, "El número de reingreso del curso (" + reingreso + ") difiere del de la HC en Eclipse. La carpeta usa el del curso.", "DICOM");
                     idCorr = paciente.Id.Substring(0, paciente.Id.Length - 1) + reingreso;
                 }
                 string destino = Path.Combine(legacy.PathDICOMInicios(), paciente.LastName.ToUpper() + ", " + paciente.FirstName + " " + idCorr);

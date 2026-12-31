@@ -33,7 +33,7 @@ namespace VMS.TPS
                 var suma = sumas[0];
                 if (sumas.Count > 1)
                 {
-                    int k = CalcIndep.Plugin.Dialogos.Elegir(null, "Suma de planes", "Elegí la suma.", sumas.Select(x => x.Id).ToList(), null, "Aceptar");
+                    int k = CalcIndep.Plugin.Dialogos.Elegir(null, "Suma de planes", "Seleccionar la suma de planes.", sumas.Select(x => x.Id).ToList(), null, "Aceptar");
                     if (k < 0) return;
                     suma = sumas[k];
                 }

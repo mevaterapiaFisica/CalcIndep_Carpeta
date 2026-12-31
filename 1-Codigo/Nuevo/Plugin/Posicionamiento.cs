@@ -315,8 +315,7 @@ namespace CalcIndep.Plugin
                     pendiente = false;
                     if (lista.SelectedIndex < 0) return;
                     if (!arrastrando) System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
-                    var reloj = System.Diagnostics.Stopwatch.StartNew();
-                    try { using (var bmp = dibujar(filas[lista.SelectedIndex].Item3, arrastrando ? 0.5 : 1)) img.Source = Fuente(bmp); estado.Text = "Último dibujo: " + reloj.ElapsedMilliseconds + " ms"; }
+                    try { using (var bmp = dibujar(filas[lista.SelectedIndex].Item3, arrastrando ? 0.5 : 1)) img.Source = Fuente(bmp); estado.Text = ""; }
                     catch (Exception ex) { estado.Text = "Error: " + ex.Message; }
                     finally { if (!arrastrando) System.Windows.Input.Mouse.OverrideCursor = null; }
                 }), System.Windows.Threading.DispatcherPriority.Background);
@@ -353,7 +352,7 @@ namespace CalcIndep.Plugin
             };
 
             int guardadas = 0;
-            var ok = new Button { Content = "Guardar tildados", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 8, 0, 0) };
+            var ok = new Button { Content = "Guardar seleccionados", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 8, 0, 0) };
             Estilo.Primario(ok);
             ok.Click += (s, e) =>
             {
@@ -374,9 +373,9 @@ namespace CalcIndep.Plugin
             var cerrar = new Button { Content = "Omitir", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 4, 0, 0) };
             cerrar.Click += (s, e) => w.Close();
             var izq = new StackPanel { Width = 250, Margin = new Thickness(8) };
-            izq.Children.Add(new TextBlock { Text = "Campos (tildar los que se guardan; el nombre es el del archivo):", TextWrapping = TextWrapping.Wrap });
+            izq.Children.Add(new TextBlock { Text = "Campos a guardar (el nombre corresponde al archivo):", TextWrapping = TextWrapping.Wrap });
             izq.Children.Add(lista);
-            izq.Children.Add(new TextBlock { Text = "En la imagen: botón izquierdo y arrastrar = girar; botón derecho y arrastrar (o rueda) = acercar / alejar.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0), Foreground = Estilo.Suave });
+            izq.Children.Add(new TextBlock { Text = "Botón izquierdo: rotar. Botón derecho o rueda: zoom.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0), Foreground = Estilo.Suave });
             izq.Children.Add(ok); izq.Children.Add(cerrar); izq.Children.Add(estado);
             var dock = new DockPanel();
             DockPanel.SetDock(izq, Dock.Left);

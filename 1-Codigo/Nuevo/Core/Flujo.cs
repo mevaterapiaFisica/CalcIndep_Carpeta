@@ -24,13 +24,13 @@ namespace CalcIndep.Core
             // electrones: CI propio con las tablas del Equipo 4 (Eq3 y Medrano mapeados a él hasta cargar las suyas); el resto sigue en MATLAB
             bool ciElectrones = eq != null && (eq.Id == "D-2300CD" || eq.Id == "Equipo3" || eq.Id == "CL21EX");
             Add(l, Etapa.CalculoIndep, t == Tecnica.Static3DC ? Modo.Guiado : t == Tecnica.Electrones ? (ciElectrones ? Modo.Guiado : Modo.Manual) : Modo.NoAplica,
-                t == Tecnica.Electrones && !ciElectrones ? "MATLAB, informe jpg" : "");
+                t == Tecnica.Electrones && !ciElectrones ? "CI externo (MATLAB), informe JPG" : "");
             Add(l, Etapa.Dicom, eq != null && eq.DicomRT ? Modo.Auto : Modo.NoAplica);
             Add(l, Etapa.Exactrac, eq != null && eq.Exactrac && (rc || sbrt) ? Modo.Auto : eq != null && eq.ExactracOpcional ? Modo.Guiado : Modo.NoAplica, "CT + RS + RP");
             Add(l, Etapa.Luna, luna && eq != null && eq.Luna ? Modo.Auto : Modo.NoAplica, "RS + RP");
-            Add(l, Etapa.Ppf, Modo.Auto, "orden de campos guiado");
+            Add(l, Etapa.Ppf, Modo.Auto);
             Add(l, Etapa.Corrimientos, eq != null && eq.Corrimientos ? Modo.Auto : Modo.NoAplica);
-            Add(l, Etapa.Imagenes, Imagenes(t, eq, mama), mama ? "mama: posicionamiento automático" : "");
+            Add(l, Etapa.Imagenes, Imagenes(t, eq, mama));
             Add(l, Etapa.Informe, Modo.Guiado);
             Add(l, Etapa.ReportEclipse, Modo.Manual);
             Add(l, Etapa.Sitramed, Modo.Manual, "PPF + informe");

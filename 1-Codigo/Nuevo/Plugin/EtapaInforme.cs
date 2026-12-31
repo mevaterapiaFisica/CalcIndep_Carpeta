@@ -62,7 +62,7 @@ namespace CalcIndep.Plugin
                 : new List<string>();
 
             var panel = new StackPanel { Margin = new Thickness(12) };
-            panel.Children.Add(new TextBlock { Text = "Tipo de tratamiento (detectado, se puede cambiar):" });
+            panel.Children.Add(new TextBlock { Text = "Tipo de tratamiento:" });
             cbTipo.SelectedItem = InformeFormato.TipoTratamiento(tecnica);
             panel.Children.Add(cbTipo);
             panel.Children.Add(new TextBlock { Text = "Dosis total de prescripción [cGy] y fracciones" + (etapas.Count > 1 ? " (suma de los " + etapas.Count + " planes, editable):" : " (editable):") });
@@ -225,7 +225,7 @@ namespace CalcIndep.Plugin
             imgs.Rows[0].Cells[0].AddImage(pCor).Width = new Unit(wCor, UnitType.Centimeter);
             imgs.Rows[0].Cells[1].AddImage(pSag).Width = new Unit(wSag, UnitType.Centimeter);
             sec.Add(imgs);
-            sec.AddParagraph("Figura 2. Vista coronal y sagital reconstruidas en el plano isocentrico", "Texto Centro Cursiva");
+            sec.AddParagraph("Figura 2. Vista coronal y sagital reconstruidas en el plano isocéntrico", "Texto Centro Cursiva");
 
             sec.AddParagraph("En la Figura 3 se presenta la distribución de dosis en los diferentes volúmenes de interés en forma de histograma dosis-volumen acumulado, con los valores de dosis máxima, media y mínima reportados en la Tabla 1.", "Texto");
             var dvh = sec.AddImage(Temporal(ImagenDvh(elegidas)));
@@ -235,7 +235,7 @@ namespace CalcIndep.Plugin
             sec.AddParagraph("Figura 3. Histograma Dosis-Volumen acumulado", "Texto Centro Cursiva");
             sec.Add(TablaDvh(elegidas));
             sec.AddParagraph("Tabla 1. Referencia de volúmenes en histograma dosis-volumen, valores absolutos de dosis máxima, media  y mínima", "Texto Centro Cursiva");
-            sec.AddParagraph("En la Tabla 2 se enumeran los campos utilizados con las caracteristicas de los mismos.", "Texto");
+            sec.AddParagraph("En la Tabla 2 se enumeran los campos utilizados con las características de los mismos.", "Texto");
             foreach (var etapa in etapas)
             {
                 if (etapas.Count > 1) sec.AddParagraph(etapa.Id + " (dosis: " + etapa.TotalPrescribedDose.Dose + "cGy)", "Texto");

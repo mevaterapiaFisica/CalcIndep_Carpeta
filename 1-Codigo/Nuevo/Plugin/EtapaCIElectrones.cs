@@ -196,10 +196,10 @@ namespace CalcIndep.Plugin
             DockPanel.SetDock(estado, Dock.Top); izq.Children.Add(estado);
             if (otroEquipo)
             {
-                var leyenda = new TextBlock { Text = "Este equipo no tiene tablas propias: se calcula con los datos del Equipo 4 (Varian Trilogy).", Foreground = Brushes.Red, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 6), TextWrapping = TextWrapping.Wrap };
+                var leyenda = new TextBlock { Text = "Equipo sin tablas propias: cálculo realizado con datos del Equipo 4 (Varian Trilogy).", Foreground = Brushes.Red, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 6), TextWrapping = TextWrapping.Wrap };
                 DockPanel.SetDock(leyenda, Dock.Top); izq.Children.Add(leyenda);
             }
-            var nota = new TextBlock { Text = "WED y SSD salen del punto de referencia del campo; la densidad es una estimación del CT en el punto. WED, θ (oblicuidad, 0-60°) y ρ se pueden editar.", Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
+            var nota = new TextBlock { Text = "WED y SSD se obtienen del punto de referencia; ρ se estima del CT. WED, θ (0-60°) y ρ son editables.", Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
             DockPanel.SetDock(nota, Dock.Top); izq.Children.Add(nota);
             var botones = new StackPanel { Orientation = Orientation.Horizontal };
             generar.Click += (s, e) => Generar();

@@ -111,7 +111,7 @@ namespace CalcIndep.Plugin
             DockPanel.SetDock(BannerChequeos(), Dock.Top); izq.Children.Add(BannerChequeos_);
 
             var tec = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-            tec.Children.Add(new TextBlock { Text = "Técnica detectada (editable):", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+            tec.Children.Add(new TextBlock { Text = "Técnica:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
             cbTecnica.ItemsSource = Enum.GetValues(typeof(Tecnica));
             cbTecnica.SelectedItem = DetectorTecnica.Detectar(infos[0]);
             cbTecnica.SelectionChanged += (s, e) => Refrescar();
@@ -150,7 +150,7 @@ namespace CalcIndep.Plugin
         // ---- chequeos: se corren al abrir y quedan siempre a la vista; con observaciones, banner ámbar grande ----
         Border BannerChequeos_;
         bool hayObs;
-        readonly CheckBox chkRevisados = new CheckBox { Content = "Evalué las observaciones de los chequeos (obligatorio para avanzar)", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 8, 0, 0) };
+        readonly CheckBox chkRevisados = new CheckBox { Content = "Observaciones de los chequeos evaluadas (obligatorio)", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 8, 0, 0) };
         Border BannerChequeos()
         {
             var sb = new System.Text.StringBuilder();
@@ -162,7 +162,7 @@ namespace CalcIndep.Plugin
             if (t.Length > 0) hay = true;
             sb.AppendLine(t.Length == 0 ? "Sin observaciones." : t);
             var cuerpo = new StackPanel();
-            cuerpo.Children.Add(new TextBlock { Text = hay ? "⚠ Chequeos: hay observaciones, revisarlas antes de seguir" : "✓ Chequeos: sin observaciones",
+            cuerpo.Children.Add(new TextBlock { Text = hay ? "⚠ Chequeos: hay observaciones para revisar" : "✓ Chequeos: sin observaciones",
                 FontWeight = FontWeights.Bold, FontSize = hay ? 14 : 12, Foreground = hay ? Rgb(0x92, 0x40, 0x0E) : Verde });
             if (hay)
                 cuerpo.Children.Add(new TextBox { Text = sb.ToString().Trim(), IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 170, Margin = new Thickness(0, 6, 0, 0),
@@ -193,25 +193,25 @@ namespace CalcIndep.Plugin
                 r.Add(new Fila { Clave = clave, Nombre = nombre, Desc = desc, Modo = modo, Nota = modo == Modo.NoAplica ? "" : nota, Correr = correr });
             };
             Func<Etapa, EtapaFlujo> F = e => flujo.Single(x => x.Etapa == e);
-            add(Orden_, "Orden de campos", "Orden real de tratamiento de los campos (ESAPI solo conoce el de creación). Se confirma una vez y lo usan PPF, imágenes y posicionamiento.", Modo.Guiado, "lo usan PPF e imágenes", null);
+            add(Orden_, "Orden de campos", "Orden de tratamiento de los campos. Se utiliza en PPF, imágenes y posicionamiento.", Modo.Guiado, "", null);
             add("Corrimientos", "Corrimientos", "Calcula el corrimiento de cada isocentro respecto de la referencia y lo carga en la planilla RefToIso (o en un txt si el equipo no la tiene).", F(Etapa.Corrimientos).Modo, F(Etapa.Corrimientos).Nota, () => PorPlan(p => EtapaCorrimientos.Ejecutar(paciente, p, this)));
             add("Ppf", "PPF", "Genera el archivo PPF del plan con el orden de campos confirmado.", F(Etapa.Ppf).Modo, F(Etapa.Ppf).Nota, GenerarPpf);
             add("Imagenes", "DRR de los campos", "Guarda el DRR de cada campo con láminas y reglilla en la carpeta de imágenes del equipo.", F(Etapa.Imagenes).Modo == Modo.NoAplica ? Modo.NoAplica : Modo.Auto, F(Etapa.Imagenes).Nota, () => PorPlan(p => EtapaImagenes.Ejecutar(paciente, p, this, () => Orden(p))));
             // mandatorio solo en electrones o Static3D de mama (estructura PTV_WB_Eval / PTV_CW_Eval); en el resto es opcional
             bool posicObl = Tec == Tecnica.Electrones || (Tec == Tecnica.Static3DC && DetectorTecnica.EsMama(infos[0]));
             add("Posic", "Posicionamiento 3D", "Abre el posicionamiento 3D (contorno de los campos sobre la piel).", F(Etapa.Imagenes).Modo == Modo.NoAplica || !posicObl ? Modo.NoAplica : Modo.Guiado,   // fuera de electrones/mama arranca deshabilitada (Agregar)
-                DetectorTecnica.EsMama(infos[0]) ? "mama: campos tildados" : "", () => PorPlan(p => EtapaImagenes.Posicionar(paciente, p, this)));
+                "", () => PorPlan(p => EtapaImagenes.Posicionar(paciente, p, this)));
             r.Last().Opc = !posicObl;
             // siempre opcional: arranca deshabilitada y se suma con "Agregar"
-            add("Capturas", "Capturas extra", "Suma a las imágenes del plan capturas sueltas del paciente (carpeta Imagenes del programa), con nombre a elección.", Modo.NoAplica, "", () => EtapaImagenes.Capturas(paciente, planes[0], this));
+            add("Capturas", "Capturas extra", "Agrega capturas adicionales del paciente (carpeta Imagenes) a las imágenes del plan.", Modo.NoAplica, "", () => EtapaImagenes.Capturas(paciente, planes[0], this));
             r.Last().Opc = true;
             add("CI", "Cálculo independiente", "Calcula el CI (fotones: contra el plan CI del curso; electrones: sobre el plan, con el bloque del RP) y genera el PDF y el _CI.txt.", F(Etapa.CalculoIndep).Modo, F(Etapa.CalculoIndep).Nota, () => PorPlan(p => Tec == Tecnica.Electrones ? EtapaCIElectrones.Ejecutar(paciente, p, this) : EtapaCI.Ejecutar(paciente, p, this)));
             add("Informe", "Informe", esSuma ? "Informe con dosis, isodosis e imágenes. En una suma se elige entre el informe de la suma o uno por plan." : "Informe con dosis, isodosis e imágenes.", F(Etapa.Informe).Modo, F(Etapa.Informe).Nota, Informe);
             add("Dicom", "Mover DICOM", "Mueve RP y los DRR (RI) a 1 - Inicios (sin CT, RD ni RS)" + (esSuma ? " (una subcarpeta por plan)." : "."), F(Etapa.Dicom).Modo, F(Etapa.Dicom).Nota, () => PorPlan(p => EtapaDicom.Ejecutar(paciente, p, this, esSuma)));
-            add("Exactrac", "Enviar a Exactrac", "Envía CT, RS y RP del plan a Exactrac (destino del daemon de ARIA según el equipo).", F(Etapa.Exactrac).Modo, F(Etapa.Exactrac).Nota,   // sin Exactrac no hay "Agregar"
+            add("Exactrac", "Enviar a Exactrac", "Envía CT, RS y RP del plan a Exactrac.", F(Etapa.Exactrac).Modo, F(Etapa.Exactrac).Nota,   // sin Exactrac no hay "Agregar"
                 equipo != null && (equipo.Exactrac || equipo.ExactracOpcional) ? () => PorPlan(p => EtapaEnvioDicom.Ejecutar(paciente, p, this, false, equipo)) : (Func<bool>)null);
             r.Last().Opc = equipo != null && equipo.ExactracOpcional;
-            add("Luna", "Enviar a Luna (SGRT)", "Envía RS y RP del plan a Luna (destino LUNA3D del daemon de ARIA).", F(Etapa.Luna).Modo, F(Etapa.Luna).Nota,
+            add("Luna", "Enviar a Luna (SGRT)", "Envía RS y RP del plan a Luna.", F(Etapa.Luna).Modo, F(Etapa.Luna).Nota,
                 equipo != null && equipo.Luna ? () => PorPlan(p => EtapaEnvioDicom.Ejecutar(paciente, p, this, true, equipo)) : (Func<bool>)null);
             // orden = secuencia del flujo: automáticas libres, orden de campos (intervención), automáticas que dependen de él,
             // otras obligatorias a mano, opcionales, y al final las que no aplican (OrderBy es estable)
@@ -231,7 +231,7 @@ namespace CalcIndep.Plugin
                 if (f.Modo != Modo.NoAplica && f.Modo != Modo.Manual && !f.Opc) { total++; if (Hecha(f.Clave)) hechas++; }
                 lista.Children.Add(CrearFila(f));
             }
-            progreso.Text = "Tareas: " + hechas + " de " + total + (confirmado ? "" : " (sin arrancar)");
+            progreso.Text = "Tareas: " + hechas + " de " + total + (confirmado ? "" : " (sin iniciar)");
             cbTecnica.IsEnabled = !confirmado;
             chkLuna.IsEnabled = chkIgrt.IsEnabled = !confirmado;
             btnAceptar.IsEnabled = btnManual.IsEnabled = !hayObs || chkRevisados.IsChecked == true;
@@ -250,7 +250,7 @@ namespace CalcIndep.Plugin
             bool espera = confirmado && !manual && activa && !hecha;
             Brush punto = hecha ? Verde : (espera ? Ambar : Gris);
             string tag = f.Modo == Modo.NoAplica ? "No aplica" : f.Modo == Modo.Manual ? "Manual" : hecha ? "Hecha" : !confirmado ? "Pendiente"
-                : bloq ? "Espera el orden" : e == Est.Falla ? "Sin completar" : manual ? "Pendiente" : f.Modo == Modo.Auto ? "En curso" : "Espera tus datos";
+                : bloq ? "Requiere orden de campos" : e == Est.Falla ? "Sin completar" : manual ? "Pendiente" : f.Modo == Modo.Auto ? "En curso" : "Requiere datos";
 
             var g = new Grid();
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
@@ -263,7 +263,7 @@ namespace CalcIndep.Plugin
 
             var nombre = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             nombre.Children.Add(new TextBlock { Text = f.Nombre, FontWeight = FontWeights.SemiBold });
-            string sub = f.Modo == Modo.NoAplica ? "" : (f.Modo == Modo.Auto && !manual ? "automática" : f.Opc ? "opcional" : activa ? "la pedís vos" : "manual") + (string.IsNullOrEmpty(f.Nota) ? "" : " · " + f.Nota);
+            string sub = f.Modo == Modo.NoAplica ? "" : (f.Modo == Modo.Auto && !manual ? "automática" : f.Opc ? "opcional" : activa ? "requiere intervención" : "manual") + (string.IsNullOrEmpty(f.Nota) ? "" : " · " + f.Nota);
             if (sub.Length > 0) nombre.Children.Add(new TextBlock { Text = sub, FontSize = 11, Foreground = Gris });
             Grid.SetColumn(nombre, 1); g.Children.Add(nombre);
 
@@ -300,8 +300,8 @@ namespace CalcIndep.Plugin
             var f = filas.FirstOrDefault(x => x.Clave == seleccion);
             if (f == null)
             {
-                detalle.Children.Add(Texto(confirmado ? "Elegí una tarea para ver qué hace. Lo que pide datos se completa acá o abre su propia ventana, siempre a pedido tuyo."
-                    : "Revisá los chequeos y la técnica, y aceptá el flujo. Corren solas las tareas automáticas; el resto lo pedís vos desde la lista."));
+                detalle.Children.Add(Texto(confirmado ? "Seleccionar una tarea para ver el detalle."
+                    : "Revisar los chequeos y la técnica antes de iniciar."));
                 return;
             }
             detalle.Children.Add(new TextBlock { Text = f.Nombre, FontSize = 16, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 4, 0, 6) });
@@ -339,9 +339,9 @@ namespace CalcIndep.Plugin
                 return;
             }
             if (!confirmado) return;
-            if (f.Modo == Modo.NoAplica) { detalle.Children.Add(Texto(f.Opc ? "Tarea opcional, deshabilitada. Se suma con \"Agregar\" en la lista." : "No aplica a esta técnica y equipo. Se puede sumar con \"Agregar\" en la lista.")); return; }
-            if (f.Modo == Modo.Manual) { detalle.Children.Add(Texto("Se hace a mano fuera de este programa.")); return; }
-            if (Bloqueada(f)) { detalle.Children.Add(Texto("Primero confirmá el orden de campos.")); return; }
+            if (f.Modo == Modo.NoAplica) { detalle.Children.Add(Texto(f.Opc ? "Tarea opcional. Habilitar con \"Agregar\"." : "No aplica a esta técnica y equipo. Habilitar con \"Agregar\".")); return; }
+            if (f.Modo == Modo.Manual) { detalle.Children.Add(Texto("Se realiza manualmente, fuera del programa.")); return; }
+            if (Bloqueada(f)) { detalle.Children.Add(Texto("Confirmar primero el orden de campos.")); return; }
             Est e2; estado.TryGetValue(f.Clave, out e2);
             var run = new Button { Content = e2 == Est.Hecha ? "Repetir" : "Ejecutar", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 10, 0, 0), FontWeight = FontWeights.Bold, IsEnabled = !ocupado };
             Estilo.Primario(run);
@@ -402,7 +402,7 @@ namespace CalcIndep.Plugin
 
         void CambiarTecnica()
         {
-            if (estado.Count > 0 && !Dialogos.Preguntar(this, "Armado de carpeta", "¿Cambiar la técnica?\nSe pierde el estado de las tareas hechas.", "Cambiar técnica", "Seguir con esta")) return;
+            if (estado.Count > 0 && !Dialogos.Preguntar(this, "Armado de carpeta", "¿Cambiar la técnica?\nSe perderá el estado de las tareas completadas.", "Cambiar técnica", "Cancelar")) return;
             confirmado = false; estado.Clear(); agregadas.Clear(); seleccion = null; Refrescar();
         }
 
@@ -480,7 +480,7 @@ namespace CalcIndep.Plugin
         bool Informe()
         {
             if (!esSuma) return EtapaInforme.Ejecutar(paciente, planes[0], Tec, this);
-            int r = Dialogos.Elegir(this, "Informe", "La suma tiene " + planes.Count + " planes. ¿Qué informe querés?", new[] { "Uno de la suma", "Uno por plan" }, new[] { "Dosis total y un solo DVH.", planes.Count + " informes, uno tras otro." }, "Continuar");
+            int r = Dialogos.Elegir(this, "Informe", "La suma contiene " + planes.Count + " planes. Seleccionar el tipo de informe.", new[] { "Uno de la suma", "Uno por plan" }, new[] { "Dosis total y un solo DVH.", planes.Count + " informes individuales." }, "Continuar");
             if (r < 0) return false;
             if (r == 0) return EtapaInforme.Ejecutar(paciente, suma, Tec, this);
             return PorPlan(p => EtapaInforme.Ejecutar(paciente, p, Tec, this));

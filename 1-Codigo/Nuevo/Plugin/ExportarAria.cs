@@ -51,7 +51,6 @@ namespace CalcIndep.Plugin
             Task.Run(() =>
             {
                 escribir("Config: " + IniPath);
-                escribir("Equipo local: " + cfg.AeLocal + " (" + cfg.IpLocal + ")" + (cfg.LocalFound ? " · config.local.ini" : " · sin config.local.ini, valores del ini compartido"));
                 escribir("Buscando las imágenes de referencia del plan...");
                 var series = soloRP ? new System.Collections.Generic.List<SerieRI>() : new DicomBuscador(cfg).BuscarSeriesRI(pid, study);
                 var serie = SerieRI.Elegir(series, rp, 0, null, false);
@@ -62,7 +61,7 @@ namespace CalcIndep.Plugin
                     // solo los DRR de los campos de setup ("<campo>-DRR"); si el daemon no devuelve etiquetas o no coincide ninguna, se trae la serie entera
                     var setup = serie.Imagenes.Where(i => i.Value.EndsWith("-DRR") && setupIds.Contains(i.Value.Substring(0, i.Value.Length - 4))).Select(i => i.Key).ToList();
                     if (setup.Count > 0) { uids.RiUids.AddRange(setup); escribir("DRR de setup: " + setup.Count + " de " + serie.NumImagenes + " imágenes de la serie"); }
-                    else { uids.RiSeriesUids.Add(serie.SeriesUid); escribir("[WARN] sin etiquetas de DRR de setup en el daemon: se trae la serie entera"); }
+                    else { uids.RiSeriesUids.Add(serie.SeriesUid); escribir("[WARN] No se identificaron los DRR de setup; se exporta la serie completa."); }
                 }
                 new DicomExporter(cfg, escribir).Exportar(uids, opciones, destinos, null);
             }).ContinueWith(t =>

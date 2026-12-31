@@ -199,7 +199,7 @@ namespace CalcIndep_Carpeta
                 longitudes = planSetup.Beams.Where(c => c.Technique.Id == "ARC").Select(c => crearPPF.IECaVarian(c.ControlPoints.Last().GantryAngle, crearPPF.EquipoEsIEC(c)) - crearPPF.IECaVarian(c.ControlPoints.First().GantryAngle,crearPPF.EquipoEsIEC(c))).ToList();
                 if (Math.Abs(longitudes.Sum()) > longitudes.Select(l => Math.Abs(l)).Max())
                 {
-                    texto += "\nRevisar la orientación de los arcos. Es posible que no sea la ópitma";
+                    texto += "\nRevisar la orientación de los arcos. Es posible que no sea la óptima";
                 }
             }
             return texto;

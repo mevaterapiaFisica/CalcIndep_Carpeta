@@ -66,7 +66,7 @@ namespace CalcIndep.Plugin
             PlanSetup ci = candidatos[0];
             if (candidatos.Count > 1)
             {
-                int k = Dialogos.Elegir(owner, "Plan CI", "Hay más de un plan CI. Elegí cuál usar.", candidatos.Select(p => p.Id).ToList(), null, "Aceptar");
+                int k = Dialogos.Elegir(owner, "Plan CI", "Hay más de un plan CI. Seleccionar el que corresponda.", candidatos.Select(p => p.Id).ToList(), null, "Aceptar");
                 if (k < 0) return false;
                 ci = candidatos[k];
             }
@@ -87,7 +87,7 @@ namespace CalcIndep.Plugin
                 var f = new Fila { Campo = b, AlCambiar = alCambiarPunto };
                 filas.Add(f);
                 bool fotones = b.EnergyModeDisplayName.Contains("X") && b.Technique.Id == "STATIC";
-                if (!fotones) { f.Puntos = new List<string>(); f.Nota = b.EnergyModeDisplayName.Contains("X") ? "no es 3DC estático: sin CI" : "electrones: CI externo"; continue; }
+                if (!fotones) { f.Puntos = new List<string>(); f.Nota = b.EnergyModeDisplayName.Contains("X") ? "no es 3DC estático: sin CI" : "Electrones: CI externo"; continue; }
                 var puntos = b.FieldReferencePoints.Where(p => !double.IsNaN(p.RefPointLocation.x)).ToList();
                 f.Puntos = puntos.Select(p => p.ReferencePoint.Id).ToList();
                 if (puntos.Count == 0) { f.Nota = "sin punto con posición física"; continue; }
@@ -189,7 +189,7 @@ namespace CalcIndep.Plugin
                 f.UmIndep = um; f.SesgoAbs = eclipse - um; f.SesgoRel = 100 * (eclipse - um) / eclipse;
                 f.XIso = xi; f.ZIso = zi; f.Borde = borde;
                 f.Color = CIFotones.Clasificar(f.SesgoRel.Value, f.SesgoAbs.Value);
-                if (borde <= 3) f.Nota = borde == 0 ? "punto en el borde del campo: poco confiable" : "punto a " + borde + " mm del borde: poco confiable";
+                if (borde <= 3) f.Nota = borde == 0 ? "Punto en el borde del campo: resultado poco confiable" : "Punto a " + borde + " mm del borde: resultado poco confiable";
             }
             catch (Exception ex) { f.Nota = ex.Message; }
             finally { f.Refrescar(); }
