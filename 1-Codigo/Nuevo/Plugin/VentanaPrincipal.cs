@@ -205,7 +205,7 @@ namespace CalcIndep.Plugin
             // siempre opcional: arranca deshabilitada y se suma con "Agregar"
             add("Capturas", "Capturas extra", "Agrega capturas adicionales del paciente (carpeta Imagenes) a las imágenes del plan.", Modo.NoAplica, "", () => EtapaImagenes.Capturas(paciente, planes[0], this));
             r.Last().Opc = true;
-            add("CI", "Cálculo independiente", "Calcula el CI (fotones: contra el plan CI del curso; electrones: sobre el plan, con el bloque del RP) y genera el PDF y el _CI.txt.", F(Etapa.CalculoIndep).Modo, F(Etapa.CalculoIndep).Nota, () => PorPlan(p => Tec == Tecnica.Electrones ? EtapaCIElectrones.Ejecutar(paciente, p, this) : EtapaCI.Ejecutar(paciente, p, this)));
+            add("CI", "Cálculo independiente", "Calcula el CI contra el plan CI del curso (en electrones, con el bloque del RP) y genera el PDF y el _CI.txt.", F(Etapa.CalculoIndep).Modo, F(Etapa.CalculoIndep).Nota, () => PorPlan(p => Tec == Tecnica.Electrones ? EtapaCIElectrones.Ejecutar(paciente, p, this) : EtapaCI.Ejecutar(paciente, p, this)));
             add("Informe", "Informe", esSuma ? "Informe con dosis, isodosis e imágenes. En una suma se elige entre el informe de la suma o uno por plan." : "Informe con dosis, isodosis e imágenes.", F(Etapa.Informe).Modo, F(Etapa.Informe).Nota, Informe);
             add("Dicom", "Mover DICOM", "Mueve RP y los DRR (RI) a 1 - Inicios (sin CT, RD ni RS)" + (esSuma ? " (una subcarpeta por plan)." : "."), F(Etapa.Dicom).Modo, F(Etapa.Dicom).Nota, () => PorPlan(p => EtapaDicom.Ejecutar(paciente, p, this, esSuma)));
             add("Exactrac", "Enviar a Exactrac", "Envía CT, RS y RP del plan a Exactrac.", F(Etapa.Exactrac).Modo, F(Etapa.Exactrac).Nota,   // sin Exactrac no hay "Agregar"

@@ -22,7 +22,7 @@ using VMS.TPS.Common.Model.Types;
 
 namespace CalcIndep.Plugin
 {
-    // Cálculo independiente de electrones (port de UMindep v11, Core.CIElectrones) sobre el plan clínico. ESAPI da energía, aplicador,
+    // Cálculo independiente de electrones (port de UMindep v11, Core.CIElectrones) sobre el plan CI. ESAPI da energía, aplicador,
     // SSD, punto de referencia (con WED y dosis) y densidad estimada del CT; el contorno del bloque NO está en ESAPI: se exporta solo el RP
     // desde ARIA (DicomExport), se lee BlockSequence y el temporal se borra. WED, oblicuidad y densidad quedan editables por campo.
     public class EtapaCIElectrones : Window
@@ -76,8 +76,10 @@ namespace CalcIndep.Plugin
         readonly Button generar = new Button { Content = "Generar informe (PDF + _CI.txt)", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 10, 8, 0), IsEnabled = false };
         bool hecho;
 
-        public static bool Ejecutar(Patient paciente, PlanSetup plan, Window owner)
+        public static bool Ejecutar(Patient paciente, PlanSetup clinico, Window owner)
         {
+            var plan = EtapaCI.ElegirPlanCI(clinico, owner); // puntos de referencia, UM y RP salen del plan CI, como en fotones
+            if (plan == null) return false;
             var campos = plan.Beams.Where(b => !b.IsSetupField && Regex.IsMatch(b.EnergyModeDisplayName ?? "", @"^\d+E")).ToList();
             if (campos.Count == 0) { Avisos.Mostrar(owner, "El plan no tiene campos de electrones.", "Cálculo independiente"); return false; }
             if (!ExportarAria.Disponible)

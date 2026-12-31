@@ -61,16 +61,24 @@ namespace CalcIndep.Plugin
 
         public static bool Ejecutar(Patient paciente, PlanSetup clinico, Window owner)
         {
+            var ci = ElegirPlanCI(clinico, owner);
+            if (ci == null) return false;
+            var w = new EtapaCI(paciente, ci) { Owner = owner }; w.ShowDialog(); return w.hecho;
+        }
+
+        // plan CI del curso (o el propio plan si ya es el CI); null si no hay o se cancela
+        public static PlanSetup ElegirPlanCI(PlanSetup clinico, Window owner)
+        {
             var candidatos = clinico.Id.Contains("CI") ? new List<PlanSetup> { clinico } : LectorPlan.CandidatosCI(clinico);
-            if (candidatos.Count == 0) { Avisos.Mostrar(owner, "No hay un plan CI en el curso (ID con \"CI\" y los mismos campos).", "Cálculo independiente"); return false; }
+            if (candidatos.Count == 0) { Avisos.Mostrar(owner, "No hay un plan CI en el curso (ID con \"CI\" y los mismos campos).", "Cálculo independiente"); return null; }
             PlanSetup ci = candidatos[0];
             if (candidatos.Count > 1)
             {
                 int k = Dialogos.Elegir(owner, "Plan CI", "Hay más de un plan CI. Seleccionar el que corresponda.", candidatos.Select(p => p.Id).ToList(), null, "Aceptar");
-                if (k < 0) return false;
+                if (k < 0) return null;
                 ci = candidatos[k];
             }
-            var w = new EtapaCI(paciente, ci) { Owner = owner }; w.ShowDialog(); return w.hecho;
+            return ci;
         }
 
         bool hecho;
