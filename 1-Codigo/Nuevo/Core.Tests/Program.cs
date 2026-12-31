@@ -46,6 +46,7 @@ static class Program
         f = Flujo.Proponer(Tecnica.SBRT_VMAT, Equipos.Buscar("D-2300CD"), EstadoPlan.SinAprobar, false);
         Esperar(f.Single(e => e.Etapa == Etapa.Exactrac).Modo == Modo.Auto, "Exactrac en Eq4");
         Esperar(Flujo.Proponer(Tecnica.Static3DC, Equipos.Buscar("Equipo1"), EstadoPlan.PlanningApproved, false).Single(e => e.Etapa == Etapa.Exactrac).Modo == Modo.Guiado, "Exactrac opcional en Eq1");
+        Esperar(Flujo.Proponer(Tecnica.Static3DC, Equipos.Buscar("Equipo3"), EstadoPlan.PlanningApproved, false, luna: true).Single(e => e.Etapa == Etapa.Luna).Modo == Modo.Auto, "Luna tildado = automatico");
         Esperar(f.Single(e => e.Etapa == Etapa.Corrimientos).Modo == Modo.NoAplica, "Eq4 sin corrimientos");
         Esperar(f.Single(e => e.Etapa == Etapa.Chequeos).Habilitada, "Chequeos siempre");
         Esperar(!f.Single(e => e.Etapa == Etapa.Ppf).Habilitada, "PPF bloqueado sin aprobar");
